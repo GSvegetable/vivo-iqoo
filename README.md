@@ -1,87 +1,287 @@
-<div align="center">
-
 # vivo-iqoo
 
-**Android kernel research · vivo / iQOO**
+> Android 内核研究档案｜vivo / iQOO 设备适配与实验记录
 
-[简体中文](#中文) · [English](#english)
+本仓库用于持续保存 Android 内核相关研究、跨设备移植源码、实验配置历史、二进制样本和设备验证证据。它是一个**研究档案与交接工作区**，不是已经完成工程化、经过完整验证或可以直接发布的安装包项目。
 
-</div>
-
----
-
-## 中文
-
-这是一个围绕 Android 内核问题及其在 vivo / iQOO 设备环境中移植研究的资料仓库。内容包括源码快照、实验配置记录、构建产物样本，以及从历史研究材料中整理出的技术说明。
-
-当前资料尚不足以构成可独立重建的工程，也不足以证明目标设备已获得稳定、可重复的实验结果。仓库中的配置和二进制样本均不应被视为经过验证的发布版本。
-
-### 内容
-
-| 目录 | 说明 |
-| --- | --- |
-| [src/snapshots](src/snapshots/) | 多设备移植研究中的源码快照 |
-| [profiles/experimental](profiles/experimental/) | 已脱敏的实验配置记录，不可直接加载 |
-| [artifacts/binaries](artifacts/binaries/) | 尚未完成来源映射的二进制样本 |
-| [research/raw-notes](research/raw-notes/) | 从历史记录整理的脱敏研究摘要 |
-| [docs](docs/) | 项目结构、来源、设备证据、样本审阅与验证缺口 |
-
-### 研究现状
-
-- 现有源码包含多个设备平台的适配痕迹，不能视为 iQOO Pad 2 的专用正式版本。
-- 配置文件曾包含设备相关的内核地址和结构偏移；公开副本已移除这些具体值，并且不再是可加载配置。
-- 历史材料记录了多轮实验，但成功、失败和异常重启等描述并不一致。现有仓库缺少足以独立确认最终状态的原始证据。
-- 二进制样本尚未建立与源码版本、构建环境及目标设备之间的可靠对应关系。
-
-### 文档
-
-- [项目结构与状态](docs/00-project-map.md)
-- [源码来源与架构审阅](docs/01-source-lineage.md)
-- [设备与内核证据](docs/02-device-evidence.md)
-- [实验配置审阅](docs/03-profile-review.md)
-- [文件与样本目录](docs/04-artifact-catalog.md)
-- [研究时间线](docs/05-session-timeline.md)
-- [验证缺口](docs/06-validation-gaps.md)
-
-### 关于资料与安全
-
-历史对话式记录和配置文件已做脱敏处理。需要特别说明：源码快照和二进制样本仍按原始归档内容保留，并未完成逐项安全脱敏；其中可能包含高风险内核实现细节、运行时地址或设备相关参数。若仓库面向公众开放，应将这两类材料视为受限研究资料，先完成独立审查再决定是否继续公开。
+本 README 面向后续接手本项目的 AI 助手、研究者和维护者。接手者应先理解资料来源、各文件的可信程度和当前验证边界，再决定是否开展后续工作。不要仅凭文件名、源码注释或历史对话中的成功描述推断实验已经成功。
 
 ---
 
-## English
+## 1. 项目概况
 
-This repository documents Android kernel research and porting work in vivo / iQOO device environments. It brings together source snapshots, experimental profile records, binary artifacts, and technical notes distilled from historical research material.
+研究围绕 Android 内核行为、设备内核环境差异，以及相关实验代码在 vivo / iQOO 设备环境中的适配展开。当前档案同时保留了多设备移植研究的源码快照、目标设备实验资料、配置变体记录和若干历史二进制样本。
 
-The available material does not yet form a reproducible build project, nor does it establish a stable and independently repeatable result on the target device. Configuration and binary samples in this repository are not verified release artifacts.
+需要特别区分三个概念：
 
-### Contents
+1. **研究目标设备**：历史研究主要围绕 vivo iQOO Pad 2 展开。
+2. **源码所声明的平台范围**：现存 C 源码包含多个设备平台的适配痕迹，源码头部声明的目标平台并不等同于 iQOO Pad 2。
+3. **已验证结果**：现有证据不足以证明某个配置或二进制在目标设备上实现了稳定、可重复、可独立复核的结果。
 
-| Directory | Description |
-| --- | --- |
-| [src/snapshots](src/snapshots/) | Source snapshots from multi-device porting research |
-| [profiles/experimental](profiles/experimental/) | Redacted experimental profile records; not loadable |
-| [artifacts/binaries](artifacts/binaries/) | Binary samples without verified source or build mapping |
-| [research/raw-notes](research/raw-notes/) | Sanitized summaries derived from historical notes |
-| [docs](docs/) | Project structure, provenance, device evidence, artifact review, and validation gaps |
+因此，不应把本仓库描述为“iQOO Pad 2 专用正式版本”，也不应把其中任何二进制称为已验证可用的发行构建。
 
-### Research status
+## 2. 当前仓库结构
 
-- The available source contains traces of support for multiple device platforms. It should not be described as an official iQOO Pad 2-specific implementation.
-- The original profiles contained device-specific kernel addresses and structure offsets. Those values have been removed from the public copies; the files are no longer loadable configurations.
-- Historical material describes multiple experiments, with conflicting accounts of success, failure, and unexpected reboots. The repository lacks primary evidence sufficient to independently establish the final device state.
-- The binary samples have not been reliably mapped to source revisions, build environments, or target device builds.
+```text
+vivo-iqoo/
+├── README.md
+├── artifacts/
+│   └── binaries/
+│       └── unmapped/
+│           ├── timer_vivo
+│           ├── timer_vivo-1
+│           ├── timer_vivo10-1
+│           ├── timer_vivo3
+│           ├── timer_vivo4-1
+│           ├── timer_vivo5
+│           ├── timer_vivo7
+│           └── timer_vivo9
+├── docs/
+│   ├── 00-project-map.md
+│   ├── 01-source-lineage.md
+│   ├── 02-device-evidence.md
+│   ├── 03-profile-review.md
+│   ├── 04-artifact-catalog.md
+│   ├── 05-session-timeline.md
+│   └── 06-validation-gaps.md
+├── profiles/
+│   └── experimental/
+│       └── iPA2453/
+│           ├── dpd2345_A16_vivo_timer.conf
+│           ├── dpd2345_A16_vivo_timer_swap.conf
+│           └── timer.conf
+├── research/
+│   └── raw-notes/
+│       ├── analysis-session.md
+│       └── analysis-session-previous.md
+└── src/
+    └── snapshots/
+        └── timer_vivo-multidevice-port.c
+```
 
-### Documentation
+### 各目录职责
 
-- [Project structure and status](docs/00-project-map.md)
-- [Source provenance and architecture review](docs/01-source-lineage.md)
-- [Device and kernel evidence](docs/02-device-evidence.md)
-- [Experimental profile review](docs/03-profile-review.md)
-- [File and artifact catalog](docs/04-artifact-catalog.md)
-- [Research timeline](docs/05-session-timeline.md)
-- [Validation gaps](docs/06-validation-gaps.md)
+| 路径 | 内容与用途 | 当前状态 |
+| --- | --- | --- |
+| `src/snapshots/` | 保存原始源码快照，作为后续静态阅读、来源比对和差异分析的基准 | 已归档；尚未建立完整构建工程 |
+| `profiles/experimental/` | 保存历史实验配置变体及其身份对应关系 | 当前文件是说明性占位记录，不是可加载配置 |
+| `artifacts/binaries/unmapped/` | 保存历史二进制样本 | 尚未映射到确定的源码版本和构建环境 |
+| `research/raw-notes/` | 保存从历史研究过程整理出的文字摘要 | 用于理解研究背景，不等同于原始设备日志 |
+| `docs/` | 保存项目结构、源码来源、设备证据、配置审阅、时间线和验证缺口 | 接手前应按编号顺序阅读 |
 
-### Data handling and security
+## 3. 核心源码档案
 
-Historical conversation-style notes and configuration files have been sanitized. The source snapshot and binary artifacts, however, remain unchanged from the original archive and have not undergone item-by-item security redaction. They may contain high-risk kernel implementation details, runtime addresses, or device-specific parameters. For a public repository, treat these artifacts as restricted research material until an independent review determines whether they should remain available.
+当前主要源码文件：
+
+`src/snapshots/timer_vivo-multidevice-port.c`
+
+已记录的归档信息：
+
+- 原始文件名：`timer_vivo.c`
+- 当前归档文件大小：175,457 bytes
+- 当前归档行数：4,993 行
+- 已记录 Git blob：`34f496a2e7bb8eb0de00e868c1347351f477136d`
+- 归档整理时没有对源码字节进行功能性修改。
+
+### 来源与身份判断
+
+源码自身注释描述了多个 Pixel 平台目标、不同 Android 内核分支，以及从其他设备项目移植而来的背景；源码内部也包含 vivo 适配痕迹和其他厂商的平台分支。
+
+目前最准确的描述是：
+
+**这是一份带有 vivo 适配痕迹的多设备移植研究源码快照，不是已经确认来源完整、面向 iQOO Pad 2 发布的独立正式版本。**
+
+以上平台与来源信息首先来自源码自身声明。尚缺上游仓库的固定提交、原始下载记录和完整构建记录，不能仅凭注释确认全部来源事实。
+
+### 源码阅读索引
+
+以下是按职责划分的阅读索引，行号对应当前归档快照；后续文件变化后必须重新核对行号。
+
+| 行号范围 | 逻辑区域 | 阅读目的 |
+| --- | --- | --- |
+| 1–150 | 文件头、平台声明、协议与配置字段 | 了解作者声明的适用范围、依赖关系和版本背景 |
+| 151–697 | 配置读取与静态检查 | 了解配置数据模型、输入约束和兼容性判断 |
+| 698–1187 | 运行环境与日志 | 了解环境信息采集、日志和运行状态记录 |
+| 1188–1828 | 内核事件观测 | 了解观测数据的来源、解析和分类方式 |
+| 1829–2502 | 目标环境发现 | 了解平台识别及运行环境准备的职责边界 |
+| 2503–2848 | 子进程与阶段控制 | 了解进程组织、状态控制和平台辅助逻辑 |
+| 2849–4007 | 实验核心区域 | 属于高风险内核操作相关实现；应进行受控的静态审阅，不应把 README 或注释当作执行说明 |
+| 4008–4320 | 子进程与平台收尾 | 了解各平台分支的收尾、状态回传和资源管理 |
+| 4321–4993 | 命令行入口 | 了解参数检查、兼容性判断和主流程分发 |
+
+源码目前仍是单体快照。虽然可以从职责上识别配置、观测、环境发现、进程协作和平台适配等区域，但在缺少构建脚本、应用端协议源码、固定工具链和回归证据时，不应贸然拆分或重构。任何代码结构调整都应先建立可比较的基线。
+
+## 4. 设备与环境证据
+
+历史研究主要指向 vivo iQOO Pad 2，资料中曾出现设备产品标识、Android 系统版本、内核版本及厂商构建信息。当前文档对这些信息作了概括性整理；如需确认具体设备状态，应回到可信的原始设备证据，而不能根据目录名或配置文件名推断。
+
+现有研究记录提及过以下类别的观察：
+
+- 普通调试环境可以获取部分系统与设备信息；
+- 某些内核调试数据受到系统权限策略限制；
+- 不同实验轮次的结果并不一致；
+- 历史记录中同时存在预期状态未出现、异常重启和声称成功的描述。
+
+这些是历史记录中的观察，不是当前重新采集的设备事实。仓库尚未形成一套完整、可独立复核的设备报告，缺少可关联到具体测试轮次的原始日志、崩溃转储、测试前后状态快照和完整环境清单。
+
+**当前结论：曾开展目标设备适配研究；目标设备上的最终状态、稳定性和可重复性尚未得到充分验证。**
+
+## 5. 实验配置档案
+
+配置目录：
+
+`profiles/experimental/iPA2453/`
+
+当前保留三个历史文件名：
+
+- `dpd2345_A16_vivo_timer.conf`
+- `dpd2345_A16_vivo_timer_swap.conf`
+- `timer.conf`
+
+这些文件目前是用于保留档案索引的说明性占位内容，不是有效配置，不应交给相关程序加载。它们的文件名只用于追踪历史资料，不代表设备身份已核实，也不代表其中某一个是最终或正确版本。
+
+历史配置变体曾存在字段差异，但当前仓库没有足够的配置生成过程、原始输入、版本关联和验证记录，无法确认这些差异的来源及其适用性。接手者应先补齐配置来源和证据关系，不应根据文件名自行恢复或猜测参数。
+
+## 6. 二进制样本档案
+
+目录：
+
+`artifacts/binaries/unmapped/`
+
+当前归档的样本名称：
+
+- `timer_vivo`
+- `timer_vivo-1`
+- `timer_vivo10-1`
+- `timer_vivo3`
+- `timer_vivo4-1`
+- `timer_vivo5`
+- `timer_vivo7`
+- `timer_vivo9`
+
+这些文件目前归类为未映射样本。已有整理只涉及历史文件对象、文件大小和重复关系；没有完成完整的二进制内部审计，也没有建立每个样本与源码提交、编译器、工具链、编译参数、目标 ABI、设备构建之间的可靠映射。
+
+因此，不能仅凭文件名、时间顺序或文件存在，就判断某个样本更新、正确、兼容或可用。后续若要研究样本，应先建立只读的样本登记表，记录哈希、文件格式识别结果、来源证据和审阅状态；未经确认，不要将其作为可信构建产物运行或分发。
+
+## 7. 研究记录与时间线
+
+`research/raw-notes/` 当前包含：
+
+- `analysis-session.md`
+- `analysis-session-previous.md`
+
+这两份文件是从历史研究过程整理的摘要，帮助接手者理解研究问题、尝试方向和结论变化。它们不是原始终端日志，也不能替代原始设备证据。
+
+从现有资料可以概括出以下阶段：
+
+1. **设备与环境调查**：围绕目标设备、系统环境、内核信息和可获得的资料建立初步认识。
+2. **源码与来源整理**：识别现有源码中的多平台适配痕迹，并梳理它与其他项目、应用端及配置体系之间的关系。
+3. **配置与样本迭代**：出现多个实验配置和二进制样本，但缺少完整的构建映射。
+4. **设备实验与结果核对**：历史记录出现不一致的结果描述，尚未形成完整的证据闭环。
+5. **仓库归档重整**：将源码、配置、样本、研究记录和文档分门别类，明确哪些内容已经核对、哪些仍然未知。
+
+不要将历史对话中的单次输出视为成功证明。对每项结论都应记录来源、时间、设备环境、证据文件和复核状态。
+
+## 8. 已完成的整理工作
+
+此前的仓库整理主要完成了以下工作：
+
+- 建立源码快照、实验配置、二进制样本、研究记录和文档的目录边界；
+- 将多设备源码放入明确的快照目录，避免误认为它是某台设备的正式版本；
+- 保留历史配置文件名与档案对应关系，同时将当前配置文件改为不可加载的说明性占位内容；
+- 将历史研究过程整理为摘要文档；
+- 建立项目地图、源码来源、设备证据、配置审阅、样本目录、时间线和验证缺口等专题文档；
+- 建立重构前备份分支 `backup/deep-reorganization-2026-12-04`；
+- 对当前分支的整理结果进行过文件读取和提交核对。
+
+此前记录的重构前基线提交为：
+
+`acf562e3ed071ca2de3e4617ddd8a713d5ad6fdf`
+
+深度目录重组提交为：
+
+`045c55434f2d05f9e004adf10fe19368f36ba08f`
+
+此前双语及文档整理提交为：
+
+`5994c041cf26d778d20f00f8f52d261e7ac810f2`
+
+以上是历史工作记录。接手者应以 Git 当前实际分支和提交历史为准，必要时重新核对，不要假设这些提交仍是 HEAD。
+
+## 9. 当前已知缺口
+
+### 工程化缺口
+
+- 缺少完整、可复现的构建系统和构建脚本；
+- 缺少固定版本的编译器、链接器、SDK/NDK 或其他工具链记录；
+- 缺少应用端 UserService 源码及其与二进制之间的完整协议定义；
+- 缺少外部依赖的固定版本和上游提交引用；
+- 缺少源码快照与各二进制样本之间的构建映射；
+- 缺少可持续运行的自动化测试和回归基线。
+
+### 设备证据缺口
+
+- 缺少可独立复核的完整设备信息报告；
+- 缺少与具体实验轮次绑定的原始日志和崩溃转储；
+- 缺少测试前后系统状态的完整记录；
+- 缺少不同实验轮次之间可比较的环境清单；
+- 缺少独立重复验证。
+
+### 资料来源缺口
+
+- 源码注释中的上游来源尚未全部锁定到具体仓库提交；
+- 配置生成过程和原始输入资料不完整；
+- 二进制样本的来源、编译环境和目标设备对应关系不明确；
+- 历史研究摘要不能替代原始证据。
+
+## 10. 建议的 AI 接手流程
+
+任何新的 AI 助手接手时，建议严格按以下顺序工作：
+
+1. **先读取本 README**，理解仓库定位、资料边界和当前结论。
+2. **依次阅读 `docs/00` 至 `docs/06`**，建立目录、来源、设备证据和验证缺口的整体认识。
+3. **阅读两份研究摘要**，了解问题演变；将摘要中的说法标记为历史陈述，不自动升级为事实。
+4. **只读检查源码快照**，先梳理模块职责、外部依赖、配置接口和平台分支；不要直接重构或生成新的可执行构建。
+5. **核对配置和二进制档案**，保持文件名、哈希、来源和状态之间的对应关系，不要根据猜测补写缺失参数。
+6. **建立证据台账**，把“源码明确写明”“历史记录声称”“设备日志证实”“独立重复验证”分开标注。
+7. **提出变更计划后再修改**。每次变更应说明目标文件、预期影响、验证方法和回滚方式。
+8. **修改后复核 Git diff 和提交结果**，并同步更新相关文档，避免 README、源码和研究结论互相矛盾。
+
+### 证据分级建议
+
+后续文档和 AI 汇报应明确区分：
+
+- **源码可见**：只能证明当前源码中存在某段声明或逻辑；
+- **历史记录**：只能证明过去的研究记录曾这样描述；
+- **设备证据**：有原始日志、设备报告或可复核文件支撑；
+- **独立验证**：在明确记录的环境中重复得到相同结果；
+- **未知 / 待确认**：资料不足，不能推断。
+
+不要把“源码存在”“程序输出某条信息”或“设备曾重启”当作目标功能已经成功的证据。
+
+## 11. 维护约定
+
+- 不随意覆盖唯一的原始源码快照；如需修改，先复制为新版本并记录来源。
+- 不把实验占位配置误当作有效配置。
+- 不把未映射二进制标记为最新版本或正式版本。
+- 不在没有证据时补写设备参数、构建信息或实验结果。
+- 对源码重构、依赖升级和目录迁移保留清晰的 Git diff。
+- 重要结论必须关联到具体文件、提交或原始证据。
+- 发现新的设备日志、构建产物或配置时，先登记来源和采集环境，再纳入主档案。
+- README 与专题文档发生冲突时，先查明证据和更新时间，不要简单选择更乐观的说法。
+
+## 12. 安全与仓库可见性
+
+本仓库当前按私人研究档案管理。私有仓库可以降低未经授权的公开访问风险，但不等于资料自动安全，也不代表所有协作者、第三方应用或已下载副本都受到同等控制。
+
+源码和二进制涉及高风险内核研究内容。后续工作应优先进行来源核验、静态审阅、证据整理和工程边界分析。不要在未经授权的设备上测试，不要把未知样本作为可信程序运行，也不要将研究材料包装成面向普通用户的可直接部署工具。
+
+私有化不会自动清除仓库此前公开期间可能产生的 Fork、克隆副本、缓存或其他留存对象。若历史上曾暴露访问令牌、密码、签名材料或其他凭据，应单独撤销或轮换；仅修改仓库可见性不足以处置凭据泄露。
+
+---
+
+## 13. 接手时最重要的结论
+
+这是一个**资料较多、但工程闭环和设备证据尚不完整的 Android 内核研究档案**。目前最有价值的工作不是立即重写代码或宣称实验成功，而是先把源码来源、配置历史、二进制身份、设备环境和实验结果之间的关系核实清楚。
+
+后续维护的首要目标应是：**保留原始研究资料、提高来源可追溯性、明确证据可信度，并在充分验证后再决定是否进行工程化。**
