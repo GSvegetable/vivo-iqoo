@@ -43,7 +43,9 @@ vivo-iqoo/
 │   ├── 03-profile-review.md
 │   ├── 04-artifact-catalog.md
 │   ├── 05-session-timeline.md
-│   └── 06-validation-gaps.md
+│   ├── 06-validation-gaps.md
+│   ├── 07-screenshot-session-analysis.md
+│   └── 08-iqoo-pad2-timerroot-followup.md
 ├── profiles/
 │   └── experimental/
 │       └── iPA2453/
