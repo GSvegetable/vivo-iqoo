@@ -45,7 +45,7 @@
 
 ### 关于资料与安全
 
-公开版本不包含历史对话中的设备操作步骤、固件下载地址、运行时地址、结构偏移或实验凭据。源码快照和二进制样本仍属于安全敏感的研究材料；在完成独立审查前，不应将其用于日常设备或含有个人数据的设备。
+历史对话式记录和配置文件已做脱敏处理。需要特别说明：源码快照和二进制样本仍按原始归档内容保留，并未完成逐项安全脱敏；其中可能包含高风险内核实现细节、运行时地址或设备相关参数。若仓库面向公众开放，应将这两类材料视为受限研究资料，先完成独立审查再决定是否继续公开。
 
 ---
 
@@ -84,4 +84,4 @@ The available material does not yet form a reproducible build project, nor does 
 
 ### Data handling and security
 
-The public version excludes device-operation transcripts, firmware download URLs, runtime addresses, structure offsets, and experimental credentials found in historical notes. Source snapshots and binary artifacts remain security-sensitive research material. They should not be used on a daily-use device or a device containing personal data before independent review.
+Historical conversation-style notes and configuration files have been sanitized. The source snapshot and binary artifacts, however, remain unchanged from the original archive and have not undergone item-by-item security redaction. They may contain high-risk kernel implementation details, runtime addresses, or device-specific parameters. For a public repository, treat these artifacts as restricted research material until an independent review determines whether they should remain available.
