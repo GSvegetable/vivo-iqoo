@@ -182,7 +182,7 @@ vivo-iqoo/
 
 历史对话中的单次输出目前没有形成可独立复核的成功证明；各项结论对应的来源、时间、设备环境、证据文件和复核状态并不完整。
 
-新增截图资料：`docs/07-screenshot-session-analysis.md`，整理了四张 TimerRoot、Root 状态、BTF / kallsyms、trace 与 KASLR 相关研究截图。
+新增研究资料：`docs/07-screenshot-session-analysis.md` 整理了此前四张截图；`docs/08-iqoo-pad2-timerroot-followup.md` 汇总了本轮 iQOO Pad 2 / TimerRoot 对话，重点记录符号恢复、基础配置核对、trace 与 cred 记录排查、下载样本问题及尚未解决的验证缺口。
 
 ## 8. 已完成的整理工作
 
