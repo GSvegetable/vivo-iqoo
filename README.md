@@ -1,247 +1,463 @@
-# iQOO Pad 2 (iPA2453 / DPD2345) CVE-2026-98260 临时 root — 交接文档
+# vivo / iQOO Android 内核适配研究档案
 
-## 结论先行
-
-前一版 AI 的方向选错了：它在 `rikumi/TimerRoot` 的 2040 行骨架上自己扩到 5127 行，
-并且把上游**已实机验证**的同内核线链路（`molanp/CVE-2026-98260-vivo-s60-poc`，
-vivo S60 / PD2571，内核 `6.1.145-android14-11-maybe-dirty`）换成了自己的 payload 构造。
-它反复失败的两个根因都已经定位：
-
-1. **cred 布局用错了一半。** 我们这台是 `uid@0x4`（6.1 的 4 字节 `atomic_t usage` 把
-   整块 uid/gid 下移 4 字节），而 PD2571 那条链是 `uid@0x8`。照抄会导致 `euid` 落在
-   `rb_left` 那个词的高 32 位里（拿到的是内核地址而不是 0），提权门禁必然失败。
-   上游魅族 6.1.25 参考档是 `uid@0x4`，它为此**专门多了一个 `fake_euid` 归零 plant**；
-   本移植把这个 plant 补了回来。
-2. **误判「写 0 必 panic」。** 内核写原语是 `rb_erase` 里的
-   `child->__rb_parent_color = parent->__rb_parent_color | color`：写值取自节点的
-   假父指针，写点是 `rb_left`。父指针为 0 时才走 `root->rb_root = child` 把树根写坏；
-   而上游在**同一条内核线**上就是用「写 0」模式做 selinux/uid/euid 归零并通过验证的。
-   前一版 AI 把这个 panic 归因到写原语本身，实际是它自己那套 payload 构造的问题。
-
-## 这次做了什么
-
-基座换成**已验证**的 PD2571 链路（保留它的 `vr.ko` 绕过、KSU late-load 交接、
-`stage_write_retry` 重试与子进程报告协议），只做常量与布局适配，并补三处上游有的、
-这条链没有的东西：
-
-| 补丁 | 原因 |
-| --- | --- |
-| `fake_euid` 归零 plant | 我们是 `uid@0x4`，euid 落在 `rb_left` 词里，必须单独归零 |
-| 运行时读 `/proc/slabinfo` 校准 `cred_jar` 对象大小 | 厂商 cred 大小在 0xb0/0xb8 之间摇摆，扫描时两个都接受 |
-| PCP 回收路径 | 这台 `pcp_free=1`，order-1 slab 页经 PCP 释放不产生 `mm_page_free`；改成 trace 事件与 slabinfo 两条路取先到者 |
-| 不再还原 tracefs 环形缓冲 | 参考链在事件发现后把缓冲还原成 ~7KB，而 plant 阶段正需要大缓冲，否则必然 miss |
-| `-fno-strict-aliasing` | payload 用 `*(u64*)` 写入，交给优化器有被当作 UB 丢写的风险 |
-
-静态地址来自前一版 AI 从官方 `boot.img` 提取内核后跑 `derive_conf.py` 的推导结果，
-并与 PD2571 已验证构建做了**相对间距交叉验证**（`root_user-init_user_ns` = 0x298、
-`init_ucounts-init_user_ns` = 0x1B48、`init_groups-init_ucounts` = -0x590，三项完全一致），
-所以符号地址可信度很高。
-
-## 上机前先自检：preflight（只读，不触发利用）
-
-利用是概率性的：前置条件不满足时它不会干净地失败，而是把一个 stale timer 节点留在
-内核里，必须重启才能清掉——这正是「重复开机重启」的来源。所以正式跑之前先跑一次
-**只读**自检：它不执行任何利用代码、不写任何内核对象、不需要重启，几十秒出结果。
-
-```bash
-./preflight.sh            # 主机端（需要电脑 + adb）
-```
-
-平板上用 Termux + rish（不需要电脑）：
-
-```bash
-sh /data/local/tmp/on_device.sh preflight
-```
-
-它回答三个决定成败的问题：
-
-| 检查项 | 回答什么 | 不通过意味着 |
-| --- | --- | --- |
-| `hardcoded low21 matches reality` | 内核里**真实**的 `posix_timers_cache` 分配调用点，和我们硬编码的 `0x1a2f44` 是否一致 | 不一致 → 利用根本找不到分配点，必失败 |
-| `observed site == static+slide` | 观测调用点 − 静态地址 是否等于 kallsyms 算出的 KASLR slide | 不等 → 静态地址表全错，必失败 |
-| `kallsyms slide consensus` | 7 个数据符号（root_user / init_user_ns / init_ucounts / init_groups / selinux_state / panic_on_warn / __tracepoint_sys_exit）是否指向同一个 slide | 不一致 → 静态地址表至少错一项 |
-| `read trace_pipe_raw` / `enable kmem events` / `write tracing_on` / `enlarge ring buffer` | shell 用户能否读写 tracefs | 不能 → 拿不到分配/释放事件，必失败 |
-| `cred_jar object size` / `posix_timers_cache object size` | slab 对象大小是否与 profile 一致 | 不一致 → 扫描过滤条件对不上 |
-
-两点说明：
-
-* kallsyms 被 `kptr_restrict` 藏起来时，slide 一项会显示「skipped」，**这不影响利用**——
-  二进制本来就是从 trace 里反推 slide 的，kallsyms 这条只是额外的交叉验证。
-* `run_root.sh` 现在会先跑 preflight：一旦命中阻断项就直接停下并退出（exit 3），
-  不会再让设备白重启三遍。
-
-## 明天怎么用（一条命令）
-
-```bash
-./run_root.sh
-```
-
-它会自己：连接设备 → 抬高 tracefs 缓冲 → 推送二进制与探针 → 按设备上有没有 KernelSU
-管理器自动选 `fake` 或 `fullshell` → 轮询日志判定成败 → 必要时重启再试 → 最后打印
-root 证据。可用 `SERIAL=` 指定设备、`ROUNDS=` 设轮数。
-
-不想用电脑时（平板上 Termux + rish）：
-
-```bash
-sh /data/local/tmp/on_device.sh fullshell
-```
-
-## 两种模式
-
-| 模式 | 依赖 | 结果 |
-| --- | --- | --- |
-| `fullshell` | 无 | uid 0 交互 shell + 一个常驻 root 命令通道 + 完整凭据证据 |
-| `fake` | 装了就更好（KernelSU 管理器） | uid 0 + `ksud late-load` + `kernelsu` LKM 常驻 |
-
-`auto` 模式按设备上有没有 `me.weishu.kernelsu` 自动选；没有管理器也能拿到 root，
-只是形态是 shell 域 root 而不是 KernelSU。
-
-## 拿到 root 之后
-
-* 交互 root shell：`adb shell` → `cd /data/local/tmp` → `./timer_ipa2453 fullshell`
-* 常驻命令通道（无需再跑一次利用）：
-  `adb shell 'echo id > /data/local/tmp/rootsh/in; sleep 1; cat /data/local/tmp/rootsh/out'`
-* 有 KernelSU 时：`adb shell su -c id`
-
-## 必须知道的边界
-
-* 利用是**概率性**的：UAF 竞态没命中时会 park 并持有 stale timer 节点，**只有重启能清**，
-  不要 `kill` 那个进程，也不要 `kill` 承载假 cred 页的父进程（大概率 panic）。
-* 成功路径会把 SELinux 置为 Permissive，**重启恢复 Enforcing**。root 在线期间不要做支付、
-  银行等敏感操作。
-* 不写任何分区、不动 boot/vbmeta，重启后一切恢复原状；
-  这是**临时 root**，不是持久化 root（持久化需要解锁 bootloader，vivo 国内版不提供）。
-* `fake` 模式结束后父进程会 park 住假 cred 页，这是**故意**的（KSU 与 root 通道要用它），
-  重启即可回收。
-
-## 离线自检
-
-`test_credlayout.c` 在主机上复刻了假 cred 的构造、rb_erase 副作用和两次归零 plant，
-再按本机布局逐字段解码校验，21 项断言全绿：
-
-```bash
-gcc -O2 -fno-strict-aliasing -o test_credlayout test_credlayout.c && ./test_credlayout
-```
-
-## 文件
-
-| 文件 | 说明 |
-| --- | --- |
-| `timer_ipa2453` | 随提交提供的 aarch64 二进制候选；哈希见 `SHA256SUMS` |
-| `timer_ipa2453.c` | iPA2453 定向源码；尚无可复现构建证明 |
-| `ipa2453.conf` | 含设备专属参数的候选 profile，不是历史脱敏占位文件 |
-| `preflight.sh` | 主机端预检；会推送文件、设置权限并保存日志，不是完全零写入 |
-| `run_root.sh` | 主机端流程编排脚本 |
-| `on_device.sh` | 设备端入口脚本（Termux/rish） |
-| `probe.sh` | 结果采集辅助脚本 |
-| `make_dirty_conf.sh` | 读取设备身份字段并生成/部署 profile |
-| `test_credlayout.c` | 主机端布局模型测试，不等于设备端验证 |
-| `SHA256SUMS` | 当前记录二进制的一条 SHA-256 |
-
-## 致谢与来源
-
-* 漏洞与利用链：[rikumi/TimerRoot](https://github.com/rikumi/TimerRoot)、
-  [YuKongA/CVE-2026-98260](https://github.com/YuKongA/CVE-2026-98260)、
-  [molanp/CVE-2026-98260-vivo-s60-poc](https://github.com/molanp/CVE-2026-98260-vivo-s60-poc)
-  （PD2571 已验证链 + AkashiCoin 的 PD2463 移植修复）
-* 固件适配方法论：上游仓库 `timer-firmware-adapt-skill.md`
-* vivo 反 root 机制分析：[janewas/cve-2026-98260-vivo-gki-research](https://github.com/janewas/cve-2026-98260-vivo-gki-research)
-
-仅用于自有设备的安全研究。
+**Repository:** `GSvegetable/vivo-iqoo`  
+**研究方向：** Android Linux 内核、CVE-2026-98260、TimerRoot 适配与设备端验证  
+**主要目标设备：** vivo iQOO Pad 2（iPA2453 / DPD2345）  
+**当前阶段：** 研究与测试阶段  
+**Root 状态：** 未确认任何版本在目标设备上取得真实、完整、可复核的 Root  
+**文档用途：** 项目总览、版本索引、代码入口、研究状态、证据边界及 AI 接手说明
 
 ---
 
-## 补充（2026-12-04 凌晨）：酷安与社区生态摸底
+## 1. 项目状态声明
 
-按要求去酷安翻了一圈，正文需要登录/APP 才给全文，但社区内容被完整整理在公开仓库
-`LIgnhtJUNction/coolapk-skills`，并由此定位到**社区真正的标准实现**。
+本仓库记录 vivo / iQOO Android 设备上的内核适配研究，重点是围绕 CVE-2026-98260 的 TimerRoot 技术路线开展设备差异分析、源码移植、配置推导、诊断程序开发和实验验证。
 
-### 社区标准实现是 MVN123123123123123/TimerRoot
+**本项目目前没有任何一个版本被确认成功取得真实 Root。**
 
-酷安教程里说的「TimerRoot 7.3」「timer root」「白鹿工具箱」都出自这条线。它和本仓库
-之前引用的 `rikumi/TimerRoot` 不是同一份代码：
+仓库中存在多份源码、多个历史版本、多个二进制样本、设备配置和自动化脚本。这些文件代表不同阶段的研究成果或测试候选，不代表它们已经在目标设备上成功运行。不得将“存在可执行文件”“编译成功”“配置自检通过”“捕获到内核分配记录”“凭据字段发生变化”或“脚本返回成功”写成 Root 成功。
 
-* **conf 驱动**：一个通用二进制 + 每个内核构建一个小 profile（`conf/<release>.conf`），
-  App 运行时按 `uname -r` 选 profile，选不到就拒绝运行（安全特性，不会瞎猜）。
-* `conf/dirty/` 子目录：`-maybe-dirty` 这类 release 串不唯一时，按 release **加**
-  `device_model` / `android_release` / `sdk_int` 三个身份字段二次校验。
-* `p7a/timer_p7a.c`（参考实现）、`scripts/derive_conf.py`（从工厂 boot.img + vendor_boot
-  自动推导 profile）、`docs/porting.md` + `SKILL.md`（16 道验证门 F1–F16，含 QEMU 对
-  工厂 Image 的批量验证）、`PORT_LOG.md`（逐门证据）。
+当前已记录的最高进展是：历史测试曾报告捕获到目标 cred 分配记录，并观察到部分 UID/GID 字段发生变化；但有效 UID、Linux capability、补充组、子进程存活、交互式 shell、SELinux 状态及 KernelSU 加载状态没有形成同一轮次的完整证据链。历史记录还包含子进程报告缺失和设备异常重启等失败现象。
 
-**它的 `timer_p7a.c` 独立印证了本移植的 cred 布局结论**：注释里写明 6.1 的 `cred.usage`
-是 4 字节 atomic_t，所以 `euid` 正好落在被 rb_erase 污染的那个词里（`euid = high32(dest)`），
-必须靠 `cred_euid_off` 单独归零；它的 `cred_uid_off` 自检也只接受 4 或 8。
+因此，项目状态必须统一标记为：
 
-它的 `conf/6.1.172-android14-11-g8d0115b07367-ab16385437.conf`（同内核版本 Pixel 档）与本机
-推导的 vivo 档**逐项吻合**：
+> **UNVERIFIED / TESTING — 尚未证明目标设备获得 Root。**
 
-| 字段 | 社区 Pixel 6.1.172 | 本机 vivo 6.1.172 |
+任何后续版本都必须通过真实设备验证和独立证据复核后，才能改变这一状态。
+
+## 2. 研究目标与范围
+
+### 2.1 主要目标
+
+- 研究 CVE-2026-98260 在 Android 内核环境中的适配条件。
+- 分析 vivo / iQOO 厂商内核与通用 Android GKI、其他设备内核之间的差异。
+- 建立目标设备固件、内核符号、BTF、结构布局、分配器信息与配置文件之间的可追溯关系。
+- 维护不同源码路线、诊断版本和设备适配候选之间的历史关系。
+- 验证诊断结果是否能够在目标设备上重复出现。
+- 评估临时权限获取路径及 KernelSU 相关后续集成的可行性。
+
+### 2.2 不属于当前已实现成果的目标
+
+以下事项均不能视为已完成：
+
+- 目标设备稳定取得 Root。
+- 目标设备获得可交互、可持续使用的 Root shell。
+- KernelSU、KernelSU-Next、SukiSU 或其他管理器成功加载并正常工作。
+- 设备重启后仍保留 Root。
+- 形成可复现构建、可重复测试和可公开发布的正式版本。
+- 对所有历史二进制完成来源确认和安全审计。
+
+本项目当前研究方向是临时权限获取，不应将其描述为永久 Root 方案。
+
+## 3. 目标设备与环境记录
+
+当前设备配置文件和研究文档记录的主要目标环境如下：
+
+| 项目 | 档案记录 |
+| --- | --- |
+| 设备 | vivo iQOO Pad 2 |
+| 设备代号 | iPA2453 / DPD2345 |
+| 系统 | OriginOS 16.2.11.5.W10 |
+| Android | Android 16 |
+| SDK | 36 |
+| 内核 | 6.1.172-android14-11-maybe-dirty |
+| 研究对象 | CVE-2026-98260 / POSIX CPU timer 相关内核路径 |
+| 适配方向 | iPA2453 专用适配 |
+
+以上是仓库配置和历史研究记录中的目标环境，不等于当前连接设备的实时状态。每次测试必须重新采集设备型号、系统构建指纹、Android 版本、SDK、内核完整版本和样本哈希。只匹配内核主版本或相似的 release 字符串，不能证明配置兼容。
+
+## 4. 版本与研究路线索引
+
+本仓库包含多条源码路线和多个测试阶段。历史资料没有为所有二进制、源码和实验轮次建立完整映射，因此不能把文件名、提交顺序或版本称呼强行拼成一条连续的正式发行序列。
+
+### 4.1 多设备历史源码快照
+
+路径：`src/snapshots/timer_vivo-multidevice-port.c`
+
+- 文件约 4,993 行。
+- 源码头部声明的主要目标包括 Pixel 7a、Pixel 9a、Pixel 10 系列。
+- 代码中包含 vivo 适配逻辑及 Samsung 专用分支。
+- 采用配置驱动的多设备架构，包含设备识别、配置加载、运行时检查、trace 观测、进程协作和不同平台的后续处理逻辑。
+- 该文件属于多设备移植研究快照，不是当前 iPA2453 专用源码的正式旧版本。
+- 当前仓库没有提供足够的提交历史、构建映射和设备测试记录，不能据此确认它的所有平台分支均可用。
+
+**归档定位：历史多设备源码。不得与根目录的 `timer_ipa2453.c` 混为同一个版本。**
+
+### 4.2 iPA2453 早期自研与诊断阶段
+
+历史文档记录过一条基于上游 TimerRoot 框架继续扩展的早期自研路线。相关记录提到曾经出现过大幅扩展的单体源码，以及多轮诊断样本。
+
+目前仓库没有为早期每一轮源码、二进制、编译参数和设备日志建立完整的一一对应关系。因此：
+
+- 早期样本不能仅凭文件名认定为某个确定版本。
+- 不能将历史对话中的源码行数直接对应到当前仓库文件。
+- 不能把早期版本的诊断结果继承到后续版本。
+- 缺少源码或构建映射的历史版本应继续标记为未映射资料。
+
+### 4.3 v1–v3：早期迭代记录
+
+历史记录提及多个早期迭代阶段，但现有档案不足以完整还原每一版的源码差异、二进制哈希、编译环境和设备测试结果。
+
+已知研究问题包括设备内核参数差异、cred 布局适配、trace 记录识别、采集窗口、分配器状态和异常重启。不同阶段曾出现不同失败现象，不能将它们合并为同一次实验。
+
+**状态：历史测试阶段；版本映射不完整；没有 Root 成功证据。**
+
+### 4.4 v4：凭据字段处理方案调整阶段
+
+历史研究记录将一项后续设计调整称为 v4。该阶段针对此前实验中出现的内核异常和凭据字段处理问题，提出了新的处理顺序与失败边界。
+
+现有仓库没有附带足以独立复核该阶段的完整源码快照、构建产物、原始设备日志和重复测试报告。相关根因解释及修复有效性仍属于待验证内容。
+
+**状态：设计调整记录；未证明修复有效；没有 Root 成功证据。**
+
+### 4.5 v5：部分凭据字段变化观测阶段
+
+历史记录将后续诊断版本称为 v5。相关截图转述曾报告：
+
+- 多项 UID/GID 字段显示为 0；
+- supplementary groups 仍保留原有组 ID；
+- CapEff、CapPrm、CapInh 等能力集仍为 0；
+- 子进程报告缺失；
+- 无法证明交互式 shell 已建立。
+
+这些信息来自历史对话和截图转述，不是当前仓库内可独立复核的完整设备原始日志。
+
+即使 UID/GID 字段在某一时刻显示为 0，也不能单独证明进程具备完整 Root 权限。能力集、SELinux、进程状态和实际操作权限仍需核验。
+
+**状态：出现部分字段变化的历史报告；权限状态未闭环；不是 Root 成功版本。**
+
+### 4.6 当前根目录 iPA2453 候选提交
+
+当前根目录包含：
+
+- `timer_ipa2453.c`：iPA2453 定向 C 源码，约 3,234 行。
+- `timer_ipa2453`：随提交提供的 ARM64 二进制。
+- `ipa2453.conf`：设备专用候选配置。
+- 主机端和设备端脚本。
+- `test_credlayout.c`：主机端布局模型测试。
+- `SHA256SUMS`：当前仅记录新增二进制的一条 SHA-256。
+
+当前源码实现包含多个诊断和执行分支，例如预检、事件/站点诊断、分配记录诊断、普通 shell 路线及 KernelSU 后续集成路线。它们是同一源码文件中的不同程序模式，不代表多个已经验证成功的独立发行版本。
+
+该提交没有明确的语义版本号，也没有足够证据证明它与历史 v1–v5 中某一版存在严格的一对一继承关系。不得擅自将其命名为 v6 或正式版。
+
+**状态：当前 iPA2453 适配候选；尚未完成真实设备验证；没有 Root 成功证据。**
+
+### 4.7 版本状态总表
+
+| 版本/路线 | 资料状态 | 已知进展 | Root 状态 |
+| --- | --- | --- | --- |
+| 多设备历史源码快照 | 源码已归档 | Pixel / vivo / Samsung 多平台代码痕迹 | 未确认 |
+| iPA2453 早期自研路线 | 历史记录不完整 | 曾进行多轮适配和诊断 | 未确认 |
+| v1–v3 | 映射不完整 | 早期参数、trace 和凭据问题排查 | 未确认 |
+| v4 | 设计记录 | 处理顺序和失败路径调整 | 未确认 |
+| v5 | 截图/对话摘要 | 曾报告部分 UID/GID 字段变化 | 未确认 |
+| 当前根目录候选提交 | 源码、配置、二进制和脚本在库 | 已完成静态归类，缺少可复现构建与设备证据闭环 | 未确认 |
+
+**版本编号必须以实际源码、提交 SHA、二进制 SHA-256 和测试记录为准。不得仅根据时间顺序推断版本关系。**
+
+## 5. 仓库结构与资料职责
+
+```text
+vivo-iqoo/
+├── README.md
+├── SHA256SUMS
+│
+├── docs/
+│   ├── 00-project-map.md
+│   ├── 01-source-lineage.md
+│   ├── 02-device-evidence.md
+│   ├── 03-profile-review.md
+│   ├── 04-artifact-catalog.md
+│   ├── 05-session-timeline.md
+│   ├── 06-validation-gaps.md
+│   ├── 07-screenshot-session-analysis.md
+│   ├── 08-iqoo-pad2-timerroot-followup.md
+│   ├── 09-ipa2453-port-handover.md
+│   ├── 10-timerroot-distribution-sync.md
+│   └── 11-root-drop-integration-review.md
+│
+├── src/
+│   └── snapshots/
+│       └── timer_vivo-multidevice-port.c
+│
+├── profiles/
+│   └── experimental/
+│       └── iPA2453/
+│           ├── dpd2345_A16_vivo_timer.conf
+│           ├── dpd2345_A16_vivo_timer_swap.conf
+│           └── timer.conf
+│
+├── artifacts/
+│   └── binaries/
+│       └── unmapped/
+│           └── timer_vivo*
+│
+├── research/
+│   └── raw-notes/
+│       ├── analysis-session.md
+│       └── analysis-session-previous.md
+│
+├── timer_ipa2453.c
+├── timer_ipa2453
+├── ipa2453.conf
+├── run_root.sh
+├── preflight.sh
+├── on_device.sh
+├── probe.sh
+├── make_dirty_conf.sh
+└── test_credlayout.c
+```
+
+### 5.1 `docs/`：研究文档
+
+| 文件 | 内容 |
+| --- | --- |
+| `00-project-map.md` | 项目结构、资料分层与当前状态 |
+| `01-source-lineage.md` | 源码来源、平台分支和历史关系 |
+| `02-device-evidence.md` | 设备环境与历史观测的证据边界 |
+| `03-profile-review.md` | 历史占位配置与新增设备 profile 的区别 |
+| `04-artifact-catalog.md` | 源码、二进制、配置和脚本清单 |
+| `05-session-timeline.md` | 研究阶段与历史实验现象 |
+| `06-validation-gaps.md` | 构建、设备验证和证据缺口 |
+| `07-screenshot-session-analysis.md` | 四张研究截图的文字提取与分析 |
+| `08-iqoo-pad2-timerroot-followup.md` | iQOO Pad 2 后续诊断记录，包含 v4/v5 阶段摘要 |
+| `09-ipa2453-port-handover.md` | iPA2453 移植路线、参考来源和历史判断 |
+| `10-timerroot-distribution-sync.md` | 与 TimerRoot-vivo 分发仓库的关系 |
+| `11-root-drop-integration-review.md` | 根目录新增适配资料的整合审阅 |
+
+### 5.2 `src/snapshots/`：历史源码
+
+保存多设备移植研究源码快照。其目标设备、配置结构、平台分支与当前 iPA2453 源码不同。此目录用于研究来源和版本差异，不是当前构建入口。
+
+### 5.3 `profiles/experimental/`：历史配置占位文件
+
+目录中的三份配置是脱敏后的历史档案占位文件。设备专属参数已移除，不可加载，不代表有效设备配置。
+
+### 5.4 `artifacts/binaries/unmapped/`：未映射历史二进制
+
+保存多个历史二进制样本。尚未建立它们与源码版本、编译工具链、构建参数及目标设备之间的可靠映射。不得根据文件名判断版本或覆盖归档。
+
+### 5.5 根目录 iPA2453 文件：当前候选资料
+
+根目录的源码、二进制、配置和脚本构成当前 iPA2453 适配候选资料组。它们不是历史占位配置或多设备源码快照的简单重命名。
+
+## 6. 代码组成与静态审阅范围
+
+当前仓库的主要文本代码包括两份 C 源码、五份 shell 脚本、一份主机端模型测试及多份配置文件。两份主要 C 文件合计约 8,200 行；加上脚本和测试代码，主要代码约 8,700 行。二进制样本不计入文本代码行数。
+
+### 6.1 `timer_ipa2453.c`
+
+当前 iPA2453 定向源码，约 3,234 行。按职责可分为：
+
+- 编译环境、常量和目标内核参数定义；
+- tracefs 访问、事件采集和原始记录解析；
+- slab 信息读取、分配记录识别和环境校验；
+- 进程、线程、定时器及诊断流程管理；
+- 子进程状态报告与结果判定；
+- 普通 shell 与管理器后续集成的不同分支；
+- 命令行参数和程序入口。
+
+源码中存在设备专属常量与结构布局假设。内核构建、BTF、分配器行为、trace 事件布局或系统策略发生变化，都可能使既有假设失效。静态阅读不能证明这些参数在当前设备上正确。
+
+### 6.2 `src/snapshots/timer_vivo-multidevice-port.c`
+
+约 4,993 行。该文件采用配置驱动的多设备架构，包含：
+
+- profile 解析与配置自检；
+- 多设备内核版本和页面/分配器参数处理；
+- trace 事件观测及运行时环境发现；
+- 进程协作、日志和诊断逻辑；
+- 通用平台分支、vivo 适配痕迹及 Samsung 专用分支；
+- 应用与二进制之间的协议兼容处理。
+
+该文件是历史混合平台快照，不应直接视为 iPA2453 当前实现。
+
+### 6.3 主机端与设备端脚本
+
+| 文件 | 职责 | 静态审阅注意事项 |
 | --- | --- | --- |
-| `cred_uid_off` / `cred_euid_off` | 0x4 / 0x14 | 0x4 / 0x14 ✅ |
-| `cred_cap_off` / `cred_cap_count` | 0x28 / 5 | 0x28 / 5 ✅ |
-| cred 尾字段 | 0x78/0x80/0x88/0x90/0x98 | 同 ✅ |
-| `task_cred_off` / `fake_cred_off` | 0x838 / 0x18 | 同 ✅ |
-| `timer_alloc` / `pcp_free` | 0x108 / 1 | 同 ✅ |
-| `cred_req` | 0xb0 | **0xb8**（真机 trace 实测） |
-| `task_alloc_bytes` | 0x12c0 | **0x1500**（真机 slabinfo 实测） |
+| `run_root.sh` | 主机端流程控制、设备连接、日志轮询和重试 | 预检失败分类不完整；预检无输出时仍可能继续；存在自动重启逻辑 |
+| `preflight.sh` | 推送检查程序、采集设备信息和保存预检日志 | 会写入设备临时目录、修改文件权限并保存日志，不是完全零写入 |
+| `on_device.sh` | 设备端入口与模式分发 | 会尝试调整 tracefs 缓冲区；实际效果取决于设备权限 |
+| `probe.sh` | 输出进程状态并建立辅助命令通道 | 命令通道使用 `eval`，写入端必须严格限制访问权限 |
+| `make_dirty_conf.sh` | 读取设备身份字段并生成 profile 副本 | 内核版本不匹配时仅警告，仍继续生成和推送 |
 
-只有两项因厂商内核补丁不同，且这两项都是在本机实测的。
+脚本的存在不代表流程经过真机验证。静态审阅发现的问题应在修复后通过脚本测试、设备测试和失败路径测试分别确认。
 
-### 由此补上的一个真机风险（已修）
+### 6.4 `test_credlayout.c`
 
-社区实现与上游都写明：fake 链用**非 0 父指针**（自父节点）会让 `rb_erase` 走父节点修补
-路径，撞上 `timerqueue_del()` 开头的 `RB_EMPTY_NODE` **WARN_ON_ONCE**；`panic_on_warn` 为 1
-时这个 WARN 直接变 panic → 掉电重启。
+该文件是主机端布局模型测试。它在普通进程内存中模拟结构字段布局和若干数据变化，再对结果执行断言。
 
-参考链（PD2571）虽然定义了 `read_panic_on_warn()`，却标了 `__attribute__((unused))` 从没
-调用（因为它那台机器本来就是 0）。本移植已改为：**SELinux 转 permissive 之后、第一次
-fake plant 之前读 `panic_on_warn`，非 0 就用同一个写原语清零**。
+测试通过只能说明测试模型与代码中写入的预期一致，不能证明真实 Android 内核中的结构偏移、内核执行路径、竞态条件、权限状态或设备 Root 成功。
 
-### 酷安上值得记的几条
+历史文档记录该测试曾报告 21 项断言通过。该数字不是设备验证指标。
 
-* `timer root` / TimerRoot 7.3 的标准流程（全量固件 → Payload Dumper 提取 `boot.img`、
-  `init_boot.img` → 生成 `<release>.txt` 偏移表 → App 里「漏洞模型选 6.1 fast」→
-  「自定义」导入偏移表 → 开始提权）。
-* **白鹿工具箱 v7.3**：基于 CVE-2026-98260 与 TimerRoot 开发，内置各机型预编译偏移，
-  支持 KernelSU / SukiSU / BakaSU / FinaSU。**但它的机型清单里没有 iQOO Pad 系列**
-  （只有 iQOO 数字旗舰 3–16、Neo、Z、X 系列），所以我们这台要么自己出偏移表，
-  要么走别的路。
-* **GhostLock（CVE-2026-43499）的封堵线是 `6.1 ≥ 6.1.175`**。本机是 **6.1.172**，
-  **刚好在线内**——也就是说白鹿助手那条 GhostLock 路线对我们这台理论上也可能可用，
-  可以作为第二条退路。
-* vivo 侧反 root（`vr.ko`）的社区结论与我们的处理一致：不要走 `commit_creds()`，
-  直接换 `task->cred` 指针；或把 `__tracepoint_sys_exit` 的 `funcs` 置空关掉探针
-  （6.1 上偏移 +0x40）。
-* 想要**持久化** root 的社区路线是「临时 root → 刷工程 abl / 解锁 BL」，酷安原帖明确
-  警告刷错包会 `The system has been destroyed` 且只能送售后。这条路我们不建议碰。
+### 6.5 二进制样本
 
-### 由此新增的两件工具
+仓库当前包含一份新加入的 `timer_ipa2453`，以及多个历史 `timer_vivo*` 样本。
 
-* `ipa2453.conf`：改成**社区标准 schema**（含 dirty 档的身份字段），可直接丢进
-  `/data/local/tmp/timer-conf/dirty/` 给社区 App 用。
-* `make_dirty_conf.sh`：从设备读 `ro.product.model`（即 App 用的 `Build.MODEL`，
-  取不到再退回 `ro.product.system.model` / `ro.product.vendor.model`）、
-  `ro.build.version.release`、`ro.build.version.sdk`，自动填好身份字段并推送到 App 的
-  profile 目录——身份字段必须和设备完全一致，否则 App 会拒绝这个 profile。
-* 本二进制额外接受社区 App 的调用约定 `timer --conf <path> <mode>`（profile 已编译进
-  二进制，conf 路径会被忽略），因此可以直接顶替 `/data/local/tmp/timer` 给社区 App 用。
+当前 `SHA256SUMS` 只记录新加入二进制的一条 SHA-256。尚未建立完整的源码提交、构建环境、编译命令、工具链版本与二进制哈希映射。历史样本也未完成全面反汇编和内部审计。
 
+**不能仅凭文件存在、文件大小或哈希记录，宣称二进制与某份源码完全对应或已通过设备验证。**
 
----
+## 7. 当前研究进度与证据分类
 
-## 仓库资料分层与验证边界（2026-12-04 同步）
+为避免不同轮次、不同版本和不同证据来源混合，所有结论按以下等级记录：
 
-根目录新增的 iPA2453 文件是一组设备适配候选资料；它们与 `src/snapshots/` 的多设备历史源码、`profiles/experimental/` 的脱敏占位配置，以及 `artifacts/binaries/unmapped/` 的旧样本不是同一组对象。
+| 等级 | 定义 | 能够证明什么 |
+| --- | --- | --- |
+| E0：档案事实 | 仓库文件、提交、哈希、代码内容 | 只能证明资料存在及其内容 |
+| E1：静态审阅 | 源码、配置、脚本阅读结果 | 证明代码中存在某种逻辑或假设 |
+| E2：离线模型测试 | 主机端模拟测试、断言 | 证明模型测试覆盖的条件成立 |
+| E3：设备观测 | 带设备身份、版本、时间和完整原始日志的单轮测试 | 证明某一现象在该轮设备测试中被观察到 |
+| E4：重复验证 | 相同条件下多轮独立重复，结果一致 | 支持结果具备可重复性 |
+| E5：完整 Root 验证 | 同一轮次内完成权限、能力、SELinux、进程和实际操作验证 | 才能讨论是否真实取得完整 Root |
 
-项目地图、配置审阅、样本目录和验证缺口已经同步更新。新增文件之间的关系、脚本静态审阅发现及后续证据要求，见：
+当前仓库中的源码和脚本属于 E0/E1；主机端布局测试属于 E2；历史对话和截图中转述的设备现象不能自动提升为 E3。当前没有足够证据达到 E5。
 
-- [项目结构与状态](docs/00-project-map.md)
-- [配置审阅](docs/03-profile-review.md)
-- [文件与样本目录](docs/04-artifact-catalog.md)
-- [验证缺口](docs/06-validation-gaps.md)
-- [根目录新增资料整合审阅](docs/11-root-drop-integration-review.md)
+### 7.1 Root 成功判定原则
 
-**状态口径：** 当前是“iPA2453 适配候选资料已入库并完成静态归类”，不是“设备 Root 已经稳定成功”。主机端模型测试、profile 字段匹配、预检输出和脚本退出码均不能单独证明真实设备上的完整权限状态。
+以下单项均不足以判定 Root 成功：
 
-本次文档同步没有修改 C 源码、二进制、profile 数值或脚本执行逻辑，也没有删除历史样本。
+- 某一项 UID 字段为 0；
+- real UID 为 0，但 effective UID 不为 0；
+- UID/GID 字段发生变化；
+- 观察到 cred 分配或内核事件；
+- 程序输出包含 success、done、complete 等字符串；
+- 子进程启动或退出码符合预期；
+- 主机端模型测试通过；
+- KernelSU 管理器能够打开；
+- `/proc/modules` 出现模块名称，但没有完成驱动、服务和管理器功能核验。
+
+完整验证必须在同一测试轮次中关联设备身份、源码版本、二进制哈希、配置版本、完整日志和测试后系统状态，并核验 UID/GID、capability、SELinux 上下文、子进程存活、交互式权限及目标操作能力。KernelSU 路线还必须独立核验模块、守护进程、驱动接口和管理器状态。
+
+**截至当前：没有任何版本满足完整 Root 验证标准。**
+
+## 8. 已知问题与未闭环事项
+
+### 8.1 预检行为与文档描述不一致
+
+- `preflight.sh` 会向设备推送文件、设置权限和写入日志。
+- C 程序的预检逻辑会操作 tracefs 控制项、采集事件并创建诊断对象。
+- 因此“只读”只能表示预检阶段不应执行主要利用路径，不能解释为设备完全没有状态写入。
+- `run_root.sh` 对预检失败项的阻断判断只覆盖部分检查名称。
+- 预检输出为空时，脚本仍可能继续后续流程。
+- C 预检对 kallsyms 可见性与脚本旧说明之间存在不一致：代码在没有可用符号时会将 slide consensus 记为失败，不能同时宣称符号隐藏一定不影响预检。
+
+### 8.2 配置生成边界不足
+
+`make_dirty_conf.sh` 检测到内核 release 不匹配时仅输出警告，仍会生成并推送配置。配置部署成功不代表设备适配成功；设备型号、系统版本和内核身份字段匹配也不能替代内核构建级参数核验。
+
+### 8.3 设备验证证据不足
+
+仍缺少：
+
+- 可归属到具体版本的完整设备原始日志；
+- 每轮测试对应的设备身份、系统构建和内核版本；
+- 测试前后完整权限状态；
+- 子进程存活、报告通道及交互式 shell 的同轮证据；
+- 异常重启对应的完整崩溃记录；
+- 多轮重复测试及独立复核；
+- 源码与二进制之间的可复现构建证明。
+
+### 8.4 构建链缺失
+
+当前没有完整、固定且可复现的构建系统。缺少工具链版本、依赖版本、完整编译命令、编译环境、构建产物映射和自动化回归结果。
+
+### 8.5 二进制与历史版本未映射
+
+历史二进制样本尚未与具体源码、提交、构建环境和测试轮次绑定。当前哈希文件也没有覆盖全部源码和样本。
+
+### 8.6 公开安全审查未完成
+
+设备专属 profile、内核地址、结构布局、源码及二进制均应单独进行公开范围审查。当前文件树中已脱敏的历史资料，不代表新加入文件也已经脱敏。Git 历史、旧提交、分支和其他克隆副本也不会因修改当前文件而自动清除。
+
+## 9. 与关联仓库的关系
+
+### `GSvegetable/TimerRoot-vivo`
+
+该仓库承担独立分发和设备适配资料保存的角色；本仓库 `GSvegetable/vivo-iqoo` 作为研究主档案，保存研究过程、源码关系、设备证据、配置审阅、验证缺口和样本索引。
+
+两仓库围绕相关设备研究，但不能默认文件同步、版本一致或测试结果相同。相同哈希只能证明文件字节一致，不能证明构建环境、功能状态或设备验证范围一致。
+
+关联仓库的审阅记录见 [docs/10-timerroot-distribution-sync.md](docs/10-timerroot-distribution-sync.md)。来源仓库的文件变更必须单独审阅，不得将其历史 README 中的成功描述直接继承到本仓库。
+
+## 10. 研究资料阅读顺序
+
+新接手的开发者或 AI 应按以下顺序理解项目：
+
+1. **本 README**：确认项目目标、版本关系和 Root 状态。
+2. [项目地图](docs/00-project-map.md)：理解目录分层。
+3. [源码来源与架构审阅](docs/01-source-lineage.md)：区分多设备快照与 iPA2453 专用实现。
+4. [设备与内核证据](docs/02-device-evidence.md)：确认设备环境信息的来源边界。
+5. [配置审阅](docs/03-profile-review.md)：区分历史占位配置和设备专用候选 profile。
+6. [文件与样本目录](docs/04-artifact-catalog.md)：核对源码、二进制和脚本的归属。
+7. [研究时间线](docs/05-session-timeline.md)：理解研究问题如何演变。
+8. [验证缺口](docs/06-validation-gaps.md)：确认当前不能下结论的事项。
+9. [截图分析](docs/07-screenshot-session-analysis.md) 与 [后续研究记录](docs/08-iqoo-pad2-timerroot-followup.md)：读取历史实验线索和 v4/v5 阶段状态。
+10. [移植交接记录](docs/09-ipa2453-port-handover.md) 与 [分发仓库对照](docs/10-timerroot-distribution-sync.md)：理解参考来源和外部项目关系。
+11. [新增资料整合审阅](docs/11-root-drop-integration-review.md)：核对当前根目录候选文件之间的关系。
+
+阅读源码时，应先看 `src/snapshots/timer_vivo-multidevice-port.c` 的来源说明，再单独审阅根目录 `timer_ipa2453.c`。两者不能作为同一文件的不同排版版本。
+
+## 11. AI 接手规范
+
+本节用于向其他 AI 提供稳定、无歧义的项目上下文。
+
+### 11.1 必须理解的事实
+
+- 这是一个 Android 内核适配研究仓库，主要目标为 vivo iQOO Pad 2。
+- 研究主题围绕 CVE-2026-98260 与 TimerRoot。
+- 仓库存在多条源码路线、多个历史测试阶段和多个二进制样本。
+- 多设备源码快照与 iPA2453 定向源码是不同资料。
+- 历史占位配置与根目录新 profile 是不同资料。
+- v1–v5 的历史资料并不完整，不能假设每版都有可对应的源码和二进制。
+- 当前根目录候选提交没有可靠的正式版本号。
+- **目前没有任何版本被确认取得真实、完整、可复核的 Root。**
+- 所有历史“成功”字样必须回到原始日志核验，不得直接当作最终结论。
+
+### 11.2 不得作出的推断
+
+- 不得把模型测试通过解释为设备 Root 成功。
+- 不得把 UID/GID 部分字段归零解释为完整权限。
+- 不得把程序输出的 success、complete 或 exit code 0 单独解释为 Root 成功。
+- 不得把其他品牌或其他内核版本上的成功案例当作 iPA2453 成功证据。
+- 不得把当前源码与历史二进制自动配对。
+- 不得把当前候选提交擅自命名为 v6、稳定版或正式版。
+- 不得把历史对话中的推测写成已验证的内核事实。
+
+### 11.3 修改仓库时的要求
+
+- 修改前先确认文件属于哪条源码路线和哪个测试阶段。
+- 涉及源码时记录文件路径、提交 SHA、修改范围和构建结果。
+- 涉及二进制时记录 SHA-256、来源、构建工具链和对应源码提交。
+- 涉及 profile 时记录适用设备、完整内核构建身份、参数来源和验证状态。
+- 每轮设备测试单独归档，不得把不同轮次的成功片段拼接成一次成功记录。
+- 文档中的结论必须标明证据等级。
+- 未经独立验证，不得将测试候选升级为稳定版本。
+- 不得删除历史失败记录；失败现象是后续研究的重要证据。
+- 不得仅为了目录整洁而移动文件；必须先确认脚本引用、构建依赖和外部工具的路径关系。
+
+## 12. 后续工作优先级
+
+| 优先级 | 工作项 | 完成标准 |
+| --- | --- | --- |
+| P0 | 统一所有版本的身份和状态标记 | 每个源码/二进制均有唯一标识或明确标记为未映射 |
+| P0 | 补齐每轮测试的原始证据 | 设备身份、版本、配置、哈希、完整日志和测试后状态可关联 |
+| P0 | 核验当前候选源码与二进制关系 | 提供固定工具链、构建命令和可重复哈希结果 |
+| P1 | 修正预检状态判定与文档边界 | 空输出、关键检查失败和身份不匹配均不能被误判为通过 |
+| P1 | 统一 profile 来源记录 | 每个参数有来源、适用构建和验证状态 |
+| P1 | 对历史二进制进行版本映射 | 能对应源码提交、构建环境或明确保持 unmapped |
+| P2 | 建立自动化静态检查和回归记录 | 结果可重复，且不将模型测试冒充设备测试 |
+| P2 | 完成新增资料的公开安全审查 | 明确源码、配置、二进制及 Git 历史的发布范围 |
+
+## 13. 项目当前结论
+
+当前仓库已经包含 iPA2453 适配候选源码、二进制、设备 profile、辅助脚本、主机端模型测试和多阶段研究档案。研究工作已从环境调查推进到源码适配、分配记录诊断和部分凭据状态观测阶段。
+
+但构建可复现性、设备端稳定性、完整权限状态、子进程交接、KernelSU 集成和独立重复验证仍未闭环。
+
+**最终状态：所有版本均属于研究或测试版本。没有任何一个版本被确认在目标设备上取得真实 Root。**
+
+后续任何状态更新都必须以可追溯的设备原始证据为依据，而不是以源码完成度、脚本输出或历史描述为依据。
