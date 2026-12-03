@@ -25,13 +25,17 @@ vivo-iqoo/
 │   ├── 10-timerroot-distribution-sync.md
 │   └── 11-root-drop-integration-review.md
 ├── src/
+│   ├── ipa2453/
+│   │   └── timer_ipa2453.c           # 当前 iPA2453 定向源码
 │   └── snapshots/                    # 多设备历史源码快照
+├── tests/
+│   └── host/
+│       └── test_credlayout.c         # 主机端模型测试
 ├── profiles/
 │   └── experimental/iPA2453/         # 历史脱敏占位配置
 ├── artifacts/
 │   └── binaries/unmapped/            # 未建立来源映射的历史二进制
 ├── research/raw-notes/               # 脱敏研究摘要
-├── src/ipa2453/timer_ipa2453.c                   # 新增：iPA2453 定向源码
 ├── timer_ipa2453                     # 新增：随提交提供的二进制
 ├── ipa2453.conf                      # 新增：设备专用 profile
 ├── run_root.sh                       # 新增：主机端流程脚本
@@ -39,7 +43,6 @@ vivo-iqoo/
 ├── on_device.sh                      # 新增：设备端入口脚本
 ├── probe.sh                          # 新增：结果采集脚本
 ├── make_dirty_conf.sh                # 新增：profile 身份字段生成/部署脚本
-├── tests/host/test_credlayout.c                 # 新增：主机端布局模型测试
 └── SHA256SUMS                        # 新增：当前仅记录二进制哈希
 ```
 
