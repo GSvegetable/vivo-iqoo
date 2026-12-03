@@ -81,7 +81,7 @@
 - 该文件属于多设备移植研究快照，不是当前 iPA2453 专用源码的正式旧版本。
 - 当前仓库没有提供足够的提交历史、构建映射和设备测试记录，不能据此确认它的所有平台分支均可用。
 
-**归档定位：历史多设备源码。不得与根目录的 `timer_ipa2453.c` 混为同一个版本。**
+**归档定位：历史多设备源码。不得与根目录的 `src/ipa2453/timer_ipa2453.c` 混为同一个版本。**
 
 ### 4.2 iPA2453 早期自研与诊断阶段
 
@@ -130,11 +130,11 @@
 
 当前根目录包含：
 
-- `timer_ipa2453.c`：iPA2453 定向 C 源码，约 3,234 行。
+- `src/ipa2453/timer_ipa2453.c`：iPA2453 定向 C 源码，约 3,234 行。
 - `timer_ipa2453`：随提交提供的 ARM64 二进制。
 - `ipa2453.conf`：设备专用候选配置。
 - 主机端和设备端脚本。
-- `test_credlayout.c`：主机端布局模型测试。
+- `tests/host/test_credlayout.c`：主机端布局模型测试。
 - `SHA256SUMS`：当前仅记录新增二进制的一条 SHA-256。
 
 当前源码实现包含多个诊断和执行分支，例如预检、事件/站点诊断、分配记录诊断、普通 shell 路线及 KernelSU 后续集成路线。它们是同一源码文件中的不同程序模式，不代表多个已经验证成功的独立发行版本。
@@ -178,8 +178,13 @@ vivo-iqoo/
 │   └── 11-root-drop-integration-review.md
 │
 ├── src/
+│   ├── ipa2453/
+│   │   └── timer_ipa2453.c
 │   └── snapshots/
 │       └── timer_vivo-multidevice-port.c
+├── tests/
+│   └── host/
+│       └── test_credlayout.c
 │
 ├── profiles/
 │   └── experimental/
@@ -198,7 +203,7 @@ vivo-iqoo/
 │       ├── analysis-session.md
 │       └── analysis-session-previous.md
 │
-├── timer_ipa2453.c
+├── src/ipa2453/timer_ipa2453.c
 ├── timer_ipa2453
 ├── ipa2453.conf
 ├── run_root.sh
@@ -206,7 +211,7 @@ vivo-iqoo/
 ├── on_device.sh
 ├── probe.sh
 ├── make_dirty_conf.sh
-└── test_credlayout.c
+└── tests/host/test_credlayout.c
 ```
 
 ### 5.1 `docs/`：研究文档
@@ -246,7 +251,7 @@ vivo-iqoo/
 
 当前仓库的主要文本代码包括两份 C 源码、五份 shell 脚本、一份主机端模型测试及多份配置文件。两份主要 C 文件合计约 8,200 行；加上脚本和测试代码，主要代码约 8,700 行。二进制样本不计入文本代码行数。
 
-### 6.1 `timer_ipa2453.c`
+### 6.1 `src/ipa2453/timer_ipa2453.c`
 
 当前 iPA2453 定向源码，约 3,234 行。按职责可分为：
 
@@ -285,7 +290,7 @@ vivo-iqoo/
 
 脚本的存在不代表流程经过真机验证。静态审阅发现的问题应在修复后通过脚本测试、设备测试和失败路径测试分别确认。
 
-### 6.4 `test_credlayout.c`
+### 6.4 `tests/host/test_credlayout.c`
 
 该文件是主机端布局模型测试。它在普通进程内存中模拟结构字段布局和若干数据变化，再对结果执行断言。
 
@@ -399,4 +404,4 @@ vivo-iqoo/
 10. [移植交接记录](docs/09-ipa2453-port-handover.md) 与 [分发仓库对照](docs/10-timerroot-distribution-sync.md)：理解参考来源和外部项目关系。
 11. [新增资料整合审阅](docs/11-root-drop-integration-review.md)：核对当前根目录候选文件之间的关系。
 
-阅读源码时，应先看 `src/snapshots/timer_vivo-multidevice-port.c` 的来源说明，再单独审阅根目录 `timer_ipa2453.c`。两者不能作为同一文件的不同排版版本。
+阅读源码时，应先看 `src/snapshots/timer_vivo-multidevice-port.c` 的来源说明，再单独审阅 `src/ipa2453/timer_ipa2453.c`。两者不能作为同一文件的不同排版版本。
