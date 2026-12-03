@@ -127,14 +127,16 @@ gcc -O2 -fno-strict-aliasing -o test_credlayout test_credlayout.c && ./test_cred
 
 | 文件 | 说明 |
 | --- | --- |
-| `timer_ipa2453` | aarch64 静态可执行文件（musl），已编译 |
-| `timer_ipa2453.c` | 移植后的完整源码 |
-| `ipa2453.conf` | 设备 profile 记录（HOCON） |
-| `preflight.sh` | 主机端**只读**自检（adb），上机前必跑 |
-| `run_root.sh` | 主机端一键执行器（adb） |
-| `on_device.sh` | 设备端执行器（Termux/rish） |
-| `probe.sh` | 以 root 运行的取证脚本，输出凭据证据并建立命令通道 |
-| `test_credlayout.c` | cred 布局主机端单元测试 |
+| `timer_ipa2453` | 随提交提供的 aarch64 二进制候选；哈希见 `SHA256SUMS` |
+| `timer_ipa2453.c` | iPA2453 定向源码；尚无可复现构建证明 |
+| `ipa2453.conf` | 含设备专属参数的候选 profile，不是历史脱敏占位文件 |
+| `preflight.sh` | 主机端预检；会推送文件、设置权限并保存日志，不是完全零写入 |
+| `run_root.sh` | 主机端流程编排脚本 |
+| `on_device.sh` | 设备端入口脚本（Termux/rish） |
+| `probe.sh` | 结果采集辅助脚本 |
+| `make_dirty_conf.sh` | 读取设备身份字段并生成/部署 profile |
+| `test_credlayout.c` | 主机端布局模型测试，不等于设备端验证 |
+| `SHA256SUMS` | 当前记录二进制的一条 SHA-256 |
 
 ## 致谢与来源
 
@@ -224,3 +226,22 @@ fake plant 之前读 `panic_on_warn`，非 0 就用同一个写原语清零**。
   profile 目录——身份字段必须和设备完全一致，否则 App 会拒绝这个 profile。
 * 本二进制额外接受社区 App 的调用约定 `timer --conf <path> <mode>`（profile 已编译进
   二进制，conf 路径会被忽略），因此可以直接顶替 `/data/local/tmp/timer` 给社区 App 用。
+
+
+---
+
+## 仓库资料分层与验证边界（2026-12-04 同步）
+
+根目录新增的 iPA2453 文件是一组设备适配候选资料；它们与 `src/snapshots/` 的多设备历史源码、`profiles/experimental/` 的脱敏占位配置，以及 `artifacts/binaries/unmapped/` 的旧样本不是同一组对象。
+
+项目地图、配置审阅、样本目录和验证缺口已经同步更新。新增文件之间的关系、脚本静态审阅发现及后续证据要求，见：
+
+- [项目结构与状态](docs/00-project-map.md)
+- [配置审阅](docs/03-profile-review.md)
+- [文件与样本目录](docs/04-artifact-catalog.md)
+- [验证缺口](docs/06-validation-gaps.md)
+- [根目录新增资料整合审阅](docs/11-root-drop-integration-review.md)
+
+**状态口径：** 当前是“iPA2453 适配候选资料已入库并完成静态归类”，不是“设备 Root 已经稳定成功”。主机端模型测试、profile 字段匹配、预检输出和脚本退出码均不能单独证明真实设备上的完整权限状态。
+
+本次文档同步没有修改 C 源码、二进制、profile 数值或脚本执行逻辑，也没有删除历史样本。
