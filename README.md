@@ -186,6 +186,8 @@ vivo-iqoo/
 
 新增研究资料：`docs/07-screenshot-session-analysis.md` 整理了此前四张截图；`docs/08-iqoo-pad2-timerroot-followup.md` 持续汇总 iQOO Pad 2 / TimerRoot 研究进展，包括符号恢复、cred 记录捕获、部分凭据字段修改、崩溃假设及 v4/v5 阶段的验证缺口。最新记录尚不足以确认完整 Root。
 
+`docs/09-ipa2453-port-handover.md` 是本轮接手结论：定位前一阶段失败的两个根因（cred 布局只对了一半、误判「写 0 必 panic」），并给出基于已验证链的移植记录与上机方法。
+
 ## 8. 已完成的整理工作
 
 此前的仓库整理主要完成了以下工作：
