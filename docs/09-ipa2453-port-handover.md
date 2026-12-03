@@ -48,7 +48,7 @@ payload[off+0x10] = 写目标地址（rb_left）
 | 0x28–0x48 | cap_inheritable…cap_ambient | cred 构造时写 FULLCAP |
 | 0x78/0x80/0x88/0x90/0x98 | security/user/user_ns/ucounts/group_info | cred 构造时写链接期符号 |
 
-主机端单元测试 `test_credlayout.c` 复刻了构造 + rb_erase 副作用 + 两次归零 plant，
+主机端单元测试 `tests/host/test_credlayout.c` 复刻了构造 + rb_erase 副作用 + 两次归零 plant，
 再按本布局逐字段解码，21 项断言全绿。
 
 ## 4. 相比参考链补的三处
