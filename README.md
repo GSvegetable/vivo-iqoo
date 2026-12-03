@@ -216,7 +216,7 @@ vivo-iqoo/
 | `00-project-map.md` | 项目结构、资料分层与当前状态 |
 | `01-source-lineage.md` | 源码来源、平台分支和历史关系 |
 | `02-device-evidence.md` | 设备环境与历史观测的证据边界 |
-| `03-profile-review.md` | 历史占位配置与新增设备 profile 的区别 |
+| `03-profile-review.md` | 历史实验配置与当前设备 profile 的参数差异 |
 | `04-artifact-catalog.md` | 源码、二进制、配置和脚本清单 |
 | `05-session-timeline.md` | 研究阶段与历史实验现象 |
 | `06-validation-gaps.md` | 构建、设备验证和证据缺口 |
@@ -240,7 +240,7 @@ vivo-iqoo/
 
 ### 5.5 根目录 iPA2453 文件：当前候选资料
 
-根目录的源码、二进制、配置和脚本构成当前 iPA2453 适配候选资料组。它们不是历史占位配置或多设备源码快照的简单重命名。
+根目录的源码、二进制、配置和脚本构成当前 iPA2453 适配候选资料组。它们与历史实验配置、多设备源码快照分别属于不同资料组。
 
 ## 6. 代码组成与静态审阅范围
 
@@ -385,13 +385,13 @@ vivo-iqoo/
 
 ## 10. 研究资料阅读顺序
 
-新接手的开发者或 AI 应按以下顺序理解项目：
+研究资料可按以下顺序阅读：
 
 1. **本 README**：确认项目目标、版本关系和 Root 状态。
 2. [项目地图](docs/00-project-map.md)：理解目录分层。
 3. [源码来源与架构审阅](docs/01-source-lineage.md)：区分多设备快照与 iPA2453 专用实现。
 4. [设备与内核证据](docs/02-device-evidence.md)：确认设备环境信息的来源边界。
-5. [配置审阅](docs/03-profile-review.md)：区分历史占位配置和设备专用候选 profile。
+5. [配置审阅](docs/03-profile-review.md)：查看历史实验配置与当前设备 profile 的参数差异。
 6. [文件与样本目录](docs/04-artifact-catalog.md)：核对源码、二进制和脚本的归属。
 7. [研究时间线](docs/05-session-timeline.md)：理解研究问题如何演变。
 8. [验证缺口](docs/06-validation-gaps.md)：确认当前不能下结论的事项。
