@@ -51,7 +51,7 @@ vivo-iqoo/
 
 ### iPA2453 适配候选资料
 
-根目录新增的 C 源码、二进制、profile、脚本和测试文件构成一组设备适配候选资料。它们与旧快照、旧二进制样本及历史占位配置的性质不同。各文件的关系、冲突和审阅边界见 `docs/11-root-drop-integration-review.md`。
+`src/ipa2453/` 中的 C 源码、根目录的运行时二进制、profile 和脚本，以及 `tests/host/` 中的主机端测试共同构成一组设备适配候选资料。它们与旧快照、旧二进制样本及历史占位配置的性质不同。各文件的关系、冲突和审阅边界见 `docs/11-root-drop-integration-review.md`。
 
 ### 历史配置与样本
 
