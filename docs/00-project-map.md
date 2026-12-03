@@ -10,6 +10,7 @@
 vivo-iqoo/
 ├── README.md
 ├── docs/
+│   ├── 00-project-map.md ～ 07-screenshot-session-analysis.md
 ├── profiles/
 │   └── experimental/
 │       └── iPA2453/
@@ -36,6 +37,10 @@ vivo-iqoo/
 ### `research/raw-notes/`
 
 当前仅保存脱敏后的研究摘要。历史对话式记录中的设备操作命令、固件地址、精确构建标识和实验细节已从当前文件树移除。
+
+### 新增截图资料
+
+`docs/07-screenshot-session-analysis.md` 整理了四张 TimerRoot 与内核分析过程截图，涵盖应用包名辨识、重启状态判断、BTF / kallsyms 名称链、trace 与 vivo vendor hook 线索。截图中的阶段性推断与已经验证的事实分别标注；其中应用包名存在互相矛盾的记录。
 
 ## 当前审阅结论
 
