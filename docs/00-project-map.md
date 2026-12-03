@@ -42,7 +42,7 @@ vivo-iqoo/
 
 `docs/07-screenshot-session-analysis.md` 整理了四张 TimerRoot 与内核分析过程截图，涵盖应用包名辨识、重启状态判断、BTF / kallsyms 名称链、trace 与 vivo vendor hook 线索。截图中的阶段性推断与已经验证的事实分别标注；其中应用包名存在互相矛盾的记录。
 
-## 当前审阅结论
+### 后续研究补充\n\n`docs/08-iqoo-pad2-timerroot-followup.md` 已追加 cred 尺寸调整、recs=1 记录捕获、部分 UID/GID 修改、timer 树崩溃假设及 v4/v5 阶段状态。最新记录仍不支持宣称已取得完整 Root。\n\n## 当前审阅结论
 
 - 源码：已通读并整理主要职责区段；未做功能性修改，也未完成逐项安全脱敏。
 - 配置：三份均已审阅；公开副本已移除设备专属地址和结构偏移，现为不可加载的占位记录。
