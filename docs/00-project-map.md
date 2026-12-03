@@ -10,7 +10,7 @@
 vivo-iqoo/
 ├── README.md
 ├── docs/
-│   ├── 00-project-map.md ～ 07-screenshot-session-analysis.md
+│   ├── 00-project-map.md ～ 08-iqoo-pad2-timerroot-followup.md
 ├── profiles/
 │   └── experimental/
 │       └── iPA2453/
