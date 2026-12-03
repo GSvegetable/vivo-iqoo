@@ -87,3 +87,53 @@ trace 事件自行校验。
 * 上游来源：`rikumi/TimerRoot`、`YuKongA/CVE-2026-98260`、
   `molanp/CVE-2026-98260-vivo-s60-poc`。
 * vivo 反 root 机制分析：`janewas/cve-2026-98260-vivo-gki-research`。
+
+## 8. 补充：酷安与社区生态摸底（2026-12-04 凌晨）
+
+酷安正文需要登录/APP 才给全文，但社区内容被完整整理在公开仓库
+`LIgnhtJUNction/coolapk-skills`（`skills/android-root-architecture/references/`），
+并由此定位到**社区真正的标准实现**：`MVN123123123123123/TimerRoot`。
+酷安教程里的「TimerRoot 7.3」「timer root」「白鹿工具箱」都出自这条线，
+它与本仓库先前引用的 `rikumi/TimerRoot` 不是同一份代码。
+
+### 与本移植的关系
+
+* 社区实现是 **conf 驱动**：一个通用二进制 + 每个内核构建一个 profile；
+  `conf/dirty/` 下的 profile 额外用 `device_model` / `android_release` / `sdk_int`
+  做身份二次校验。
+* 它的 `p7a/timer_p7a.c` **独立印证**本移植的 cred 布局结论：6.1 的 `cred.usage` 是
+  4 字节 atomic_t，`euid` 落在被 rb_erase 污染的词里（`euid = high32(dest)`），
+  必须靠 `cred_euid_off` 单独归零；其 `cred_uid_off` 自检也只接受 4 或 8。
+* 它的 `conf/6.1.172-android14-11-g8d0115b07367-ab16385437.conf`（同内核版本 Pixel 档）
+  与本机推导的 vivo 档逐项吻合（`cred_uid_off` 0x4、`cred_euid_off` 0x14、
+  `cred_cap_off` 0x28×5、cred 尾字段 0x78/0x80/0x88/0x90/0x98、`task_cred_off` 0x838、
+  `fake_cred_off` 0x18、`timer_alloc` 0x108、`pcp_free` 1），只有 `cred_req`
+  （本机 0xb8，真机 trace 实测）与 `task_alloc_bytes`（本机 0x1500，真机 slabinfo 实测）
+  因厂商内核补丁而不同。
+
+### 由此修掉的一个真机风险
+
+社区实现与上游都写明：fake 链用非 0 父指针（自父节点）会让 `rb_erase` 走父节点修补
+路径，撞上 `timerqueue_del()` 开头的 `RB_EMPTY_NODE` WARN_ON_ONCE；`panic_on_warn` 为 1
+时该 WARN 直接变 panic → 掉电重启。参考链（PD2571）定义了 `read_panic_on_warn()` 却标了
+`unused` 从没调用。本移植已改为在 SELinux 转 permissive 之后、第一次 fake plant 之前
+读该 sysctl，非 0 即用同一写原语清零。
+
+### 值得记的社区情报
+
+* **GhostLock（CVE-2026-43499）封堵线 `6.1 ≥ 6.1.175`**；本机 6.1.172 仍在线内，
+  白鹿助手的 GhostLock 路线理论上可用，可作第二退路。
+* **白鹿工具箱 v7.3** 内置各机型预编译偏移，但**机型清单不含 iQOO Pad 系列**，
+  本机需自备偏移表。
+* 社区侧 vivo `vr.ko` 结论与本移植一致：不要走 `commit_creds()`，直接换 `task->cred`；
+  或把 `__tracepoint_sys_exit` 的 `funcs` 置空（6.1 上 +0x40）。
+* 持久化 root 的社区路线是「临时 root → 刷工程 abl / 解锁 BL」，原帖明确警告刷错包
+  只能送售后，不建议采纳。
+
+### 新增产物
+
+* `ipa2453.conf`：改用社区标准 schema（含 dirty 身份字段），可放进
+  `/data/local/tmp/timer-conf/dirty/` 给社区 App 使用。
+* `make_dirty_conf.sh`：从设备读取三个身份字段并把 profile 推到 App 的目录。
+* 二进制额外接受社区 App 的调用约定 `timer --conf <path> <mode>`，可顶替
+  `/data/local/tmp/timer` 给社区 App 当载荷。
