@@ -182,7 +182,7 @@ vivo-iqoo/
 
 历史对话中的单次输出目前没有形成可独立复核的成功证明；各项结论对应的来源、时间、设备环境、证据文件和复核状态并不完整。
 
-新增研究资料：`docs/07-screenshot-session-analysis.md` 整理了此前四张截图；`docs/08-iqoo-pad2-timerroot-followup.md` 汇总了本轮 iQOO Pad 2 / TimerRoot 对话，重点记录符号恢复、基础配置核对、trace 与 cred 记录排查、下载样本问题及尚未解决的验证缺口。
+新增研究资料：`docs/07-screenshot-session-analysis.md` 整理了此前四张截图；`docs/08-iqoo-pad2-timerroot-followup.md` 持续汇总 iQOO Pad 2 / TimerRoot 研究进展，包括符号恢复、cred 记录捕获、部分凭据字段修改、崩溃假设及 v4/v5 阶段的验证缺口。最新记录尚不足以确认完整 Root。
 
 ## 8. 已完成的整理工作
 
