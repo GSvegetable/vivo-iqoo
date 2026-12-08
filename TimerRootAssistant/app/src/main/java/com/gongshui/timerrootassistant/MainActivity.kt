@@ -326,51 +326,56 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Apple-inspired anchored glass menu. Keep it in the screen content tree
-                    // so Haze samples the live backdrop rather than a platform popup.
+                }
+            }
+
+            // Keep the anchored glass menu as a sibling of the toolbar Row.
+            // This avoids resolving the RowScope AnimatedVisibility overload
+            // from inside the nested Box while preserving the live Haze backdrop.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 66.dp, end = 18.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = menuExpanded,
+                    enter = fadeIn() + scaleIn(
+                        initialScale = 0.86f,
+                        transformOrigin = TransformOrigin(0.92f, 0f),
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
+                    ),
+                    exit = fadeOut() + scaleOut(
+                        targetScale = 0.94f,
+                        transformOrigin = TransformOrigin(0.92f, 0f)
+                    )
+                ) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 68.dp, end = 18.dp)
+                            .width(276.dp)
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        AnimatedVisibility(
-                        visible = menuExpanded,
-                            modifier = Modifier.align(Alignment.TopEnd),
-                        enter = fadeIn() + scaleIn(
-                            initialScale = 0.86f,
-                            transformOrigin = TransformOrigin(0.92f, 0f),
-                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
-                        ),
-                        exit = fadeOut() + scaleOut(
-                            targetScale = 0.94f,
-                            transformOrigin = TransformOrigin(0.92f, 0f)
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(276.dp)
-                                .hazeGlass(
-                                    input = HazeInput.Sources(hazeState),
-                                    style = menuGlassStyle,
-                                    performanceMode = HazePerformanceMode.Quality
-                                ),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                DropdownMenuItem(text = { Text("打开无线调试") }, onClick = { menuExpanded = false; onOpenWireless() })
-                                DropdownMenuItem(text = { Text("配对无线调试") }, onClick = { menuExpanded = false; onPair() })
-                                DropdownMenuItem(text = { Text("启动 Shizuku 服务") }, onClick = { menuExpanded = false; onStart() })
-                                HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
-                                DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
-                                DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
-                                DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
-                            }
+                            DropdownMenuItem(text = { Text("打开无线调试") }, onClick = { menuExpanded = false; onOpenWireless() })
+                            DropdownMenuItem(text = { Text("配对无线调试") }, onClick = { menuExpanded = false; onPair() })
+                            DropdownMenuItem(text = { Text("启动 Shizuku 服务") }, onClick = { menuExpanded = false; onStart() })
+                            HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+                            DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
+                            DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
+                            DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
                         }
                     }
-                    }
+                }
+            }
+        }
                 }
             }
         }
