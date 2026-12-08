@@ -47,7 +47,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     appendReportLine(
                         if (grantResult == PackageManager.PERMISSION_GRANTED)
-                            "Shizuku 授权：用户已允许 TimerRoot Assistant。"
+                            "Shizuku 授权：用户已允许 GsRoot。"
                         else
                             "Shizuku 授权：用户未允许，未执行任何特权操作。"
                     )
@@ -64,11 +64,11 @@ class MainActivity : Activity() {
             setPadding(24, 28, 24, 24)
         }
         val title = TextView(this).apply {
-            text = "TimerRoot Assistant"
+            text = "GsRoot"
             textSize = 24f
         }
         val subtitle = TextView(this).apply {
-            text = "内置 ADB 配对 · 一键启动 Shizuku · 0.4.0-dev3"
+            text = "内置 ADB 配对 · 一键启动 Shizuku · 0.4.1-dev1"
             textSize = 14f
             setPadding(0, 8, 0, 16)
         }
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
                 val keyStore = PreferenceAdbKeyStore(
                     getSharedPreferences("adb_pairing_keys", MODE_PRIVATE)
                 )
-                val key = AdbKey(keyStore, "TimerRoot Assistant")
+                val key = AdbKey(keyStore, "GsRoot")
                 AdbPairingClient("127.0.0.1", port, code, key).use { client ->
                     check(client.start()) { "ADB pairing protocol did not complete" }
                 }
@@ -390,9 +390,9 @@ class MainActivity : Activity() {
         }
         try {
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                showMessage("已获得授权", "TimerRoot Assistant 已获得 Shizuku 授权。接下来只读取服务 UID，不会自动执行系统修改命令。")
+                showMessage("已获得授权", "GsRoot 已获得 Shizuku 授权。接下来只读取服务 UID，不会自动执行系统修改命令。")
             } else if (Shizuku.shouldShowRequestPermissionRationale()) {
-                showMessage("需要重新授权", "你此前拒绝了授权请求。再次请求时会由 TimerRoot Assistant 显示确认界面。")
+                showMessage("需要重新授权", "你此前拒绝了授权请求。再次请求时会由 GsRoot 显示确认界面。")
             } else {
                 Shizuku.requestPermission(permissionRequestCode)
             }
@@ -412,7 +412,7 @@ class MainActivity : Activity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("TimerRoot Assistant 0.4.0-dev3")
+        appendReportLine("GsRoot 0.4.1-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
@@ -494,7 +494,7 @@ class MainActivity : Activity() {
         val text = report.toString().ifBlank { "请先运行检测。" }
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "TimerRoot Assistant 诊断报告")
+            putExtra(Intent.EXTRA_SUBJECT, "GsRoot 诊断报告")
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(intent, "分享诊断报告"))
