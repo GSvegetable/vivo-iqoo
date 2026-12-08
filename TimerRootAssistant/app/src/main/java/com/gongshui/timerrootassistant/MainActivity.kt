@@ -56,12 +56,12 @@ class MainActivity : Activity() {
             textSize = 24f
         }
         val subtitle = TextView(this).apply {
-            text = "内置服务 · 手动授权 · 权限核验 · 设备诊断 · 0.4.0"
+            text = "Server 核心已内置 · 授权确认 · 设备诊断 · 0.4.0-dev1"
             textSize = 14f
             setPadding(0, 8, 0, 16)
         }
         val guide = TextView(this).apply {
-            text = "内置服务架构：完成配对并由你明确启动后，可检查服务是否在线、是否已授权，以及服务实际运行于 UID 2000（ADB Shell）还是 UID 0（Root）。本应用不会自动提权或修改系统分区。"
+            text = "当前版本已将 Shizuku Server、API、Provider 和授权确认组件打包进本应用。无线调试配对与服务安全启动入口尚未完成，因此当前版本不能启动内置服务。本应用不会自动提权、写入分区或修改启动设置。"
             textSize = 14f
             setPadding(0, 0, 0, 12)
         }
