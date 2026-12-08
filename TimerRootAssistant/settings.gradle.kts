@@ -2,9 +2,9 @@ pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
     plugins {
         id("com.android.application") version "9.5.3"
-        id("com.android.library") version "8.10.1"
+        id("com.android.library") version "9.5.3"
         id("org.jetbrains.kotlin.android") version "2.4.21"
-        id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
+        id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
         id("dev.rikka.tools.refine") version "4.4.0"
     }
 }
