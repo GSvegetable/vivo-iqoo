@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -163,12 +162,15 @@ class MainActivity : Activity() {
         }
 
         try {
-            val uid = Shizuku.getUid()
             val permission = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-            val identity = when (uid) {
-                0 -> "UID 0（Root 后端）"
-                2000 -> "UID 2000（ADB Shell 后端）"
-                else -> "UID $uid（其他身份）"
+            val identity = if (!permission) {
+                "尚未授权，授权后再读取服务 UID"
+            } else {
+                when (val uid = Shizuku.getUid()) {
+                    0 -> "UID 0（Root 后端）"
+                    2000 -> "UID 2000（ADB Shell 后端）"
+                    else -> "UID $uid（其他身份）"
+                }
             }
             shizukuStatus.text = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
         } catch (e: Exception) {
