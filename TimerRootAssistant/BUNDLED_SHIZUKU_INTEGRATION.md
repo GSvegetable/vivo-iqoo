@@ -48,7 +48,7 @@ The upstream branch was resolved to commit:
 
 - Shizuku: `<历史对象 SHA>`
 - Repository: <链接已移除>
-- Shizuku-API submodule HEAD: `<历史对象 SHA>` (repository: <链接已移除>).
+- Shizuku-API submodule gitlink: `<历史对象 SHA>` (repository: <链接已移除>). This is the exact gitlink recorded by the pinned Shizuku tree; the API commit is signed and changes the server patch version to 6.
 
 This is a moving upstream master snapshot, not a release tag. The exact commit above is the only source reference for this investigation; do not silently update it.
 
@@ -80,3 +80,18 @@ The existing TimerRoot Assistant build uses AGP 8.7.3, Kotlin 2.0.21, compileSdk
 Do not embed the upstream manager APK as an asset and ask Android to install it; that would violate the one-installed-APK requirement. The intended route is to reuse the upstream server/starter/pairing implementation as source/native components inside the TimerRoot Assistant application, then provide a small app-owned UI for the supported pairing/start workflow.
 
 This is not yet implemented. The upstream pairing classes depend on additional manager utilities, resources and native libraries; the server startup path also expects a carefully configured classpath/provider contract. Copying only `AdbPairingClient.kt` or the starter class would be incomplete and unsafe.
+
+
+### Toolchain preparation commit (2026-12-08)
+
+The application build baseline has now been updated on the integration branch:
+- AGP 8.10.1
+- Kotlin Android plugin 2.1.21
+- Gradle 8.14 in CI
+- JDK 21 for the Gradle runtime
+- compileSdk 36 / build-tools 36.0.0
+- The app still compiles Java/Kotlin bytecode to JVM 17 and retains targetSdk 35; this avoids changing runtime/API behavior before the upstream source modules are integrated.
+
+CI run: <链接已移除>
+
+This commit only prepares the build environment. It does not bundle Shizuku, and the CI result must be checked before this baseline is treated as verified.
