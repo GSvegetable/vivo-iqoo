@@ -78,7 +78,7 @@ jobs:
           import sys
           path = Path(sys.argv[1])
           source = path.read_text()
-          old = 'sourceCompatibility = "11"\\ntargetCompatibility = "11"'
+          old = 'sourceCompatibility = "11"\ntargetCompatibility = "11"'
           new = '''java {
               sourceCompatibility = JavaVersion.VERSION_11
               targetCompatibility = JavaVersion.VERSION_11
