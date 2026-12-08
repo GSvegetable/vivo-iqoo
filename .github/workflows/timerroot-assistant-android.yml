@@ -44,7 +44,13 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+        run: |
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+          # AGP resolves compileSdk 37 via the canonical android-37 directory.
+          # The SDK repository currently publishes API 37.0 under android-37.0.
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Set up Gradle 9.9.3
         uses: gradle/actions/setup-gradle@v4
