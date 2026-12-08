@@ -16,6 +16,8 @@ import com.gongshui.timerrootassistant.adb.AdbKey
 import com.gongshui.timerrootassistant.adb.AdbPairingClient
 import com.gongshui.timerrootassistant.adb.AdbServerStarter
 import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
+import com.gongshui.timerrootassistant.root.RootController
+import com.gongshui.timerrootassistant.root.RootTerminalScreen
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -68,6 +70,9 @@ class MainActivity : ComponentActivity() {
     private val permissionRequestCode = 1001
     private val pairingExecutor = Executors.newSingleThreadExecutor()
     private val pairingInProgress = AtomicBoolean(false)
+    private val rootController by lazy { RootController(this) }
+    private var showRootTerminal by mutableStateOf(false)
+    private var adbPort by mutableStateOf(loadAdbPort())
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         runOnUiThread { refreshShizukuStatus() }
@@ -100,18 +105,30 @@ class MainActivity : ComponentActivity() {
                 if (dark) darkColorScheme() else lightColorScheme()
             }
             MaterialTheme(colorScheme = colors) {
-                GsRootScreen(
-                    status = shizukuStatus,
-                    report = reportText,
-                    onOpenWireless = { openWirelessDebuggingSettings() },
-                    onPair = { showAdbPairingDialog() },
-                    onStart = { showServerStartDialog() },
-                    onRefresh = { refreshShizukuStatus() },
-                    onGrant = { requestShizukuPermission() },
-                    onDiagnostics = { runDiagnostics() },
-                    onRootCheck = { confirmRootCheck() },
-                    onShare = { shareReport() }
-                )
+                if (showRootTerminal) {
+                    RootTerminalScreen(
+                        controller = rootController,
+                        onBack = { showRootTerminal = false },
+                        onShareReport = { shareRootReport() },
+                    )
+                } else {
+                    GsRootScreen(
+                        status = shizukuStatus,
+                        report = reportText,
+                        rootTitle = rootController.phaseTitle,
+                        rootDetail = rootController.phaseDetail,
+                        rootBusy = rootController.busy,
+                        onOpenWireless = { openWirelessDebuggingSettings() },
+                        onPair = { showAdbPairingDialog() },
+                        onStart = { showServerStartDialog() },
+                        onRefresh = { refreshShizukuStatus() },
+                        onGrant = { requestShizukuPermission() },
+                        onDiagnostics = { runDiagnostics() },
+                        onRootCheck = { confirmRootCheck() },
+                        onShare = { shareReport() },
+                        onStartRoot = { confirmRootFlow() }
+                    )
+                }
             }
         }
         Shizuku.addBinderReceivedListener(binderReceivedListener)
@@ -124,6 +141,9 @@ class MainActivity : ComponentActivity() {
     private fun GsRootScreen(
         status: String,
         report: String,
+        rootTitle: String,
+        rootDetail: String,
+        rootBusy: Boolean,
         onOpenWireless: () -> Unit,
         onPair: () -> Unit,
         onStart: () -> Unit,
@@ -131,7 +151,8 @@ class MainActivity : ComponentActivity() {
         onGrant: () -> Unit,
         onDiagnostics: () -> Unit,
         onRootCheck: () -> Unit,
-        onShare: () -> Unit
+        onShare: () -> Unit,
+        onStartRoot: () -> Unit
     ) {
         val hazeState = rememberHazeState()
         // Tuned toward clear optical glass: less frosting and rim glare,
@@ -233,6 +254,38 @@ class MainActivity : ComponentActivity() {
                         }
                         OutlinedButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
                             Text("申请 GsRoot 授权")
+                        }
+                    }
+
+                    HorizontalDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("获取 Root（iQOO Pad 2）", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "内置 V19.1 利用链，只适配 vivo iQOO Pad 2（iPA2453 / DPD2345，内核 6.1.172-android14-11）。" +
+                                "机型或内核不匹配会在写入任何东西之前直接停止。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "执行方式：以无线调试的 ADB Shell（uid 2000）身份在设备上运行利用链。" +
+                                "成功后得到的是内存态的临时 root，重启即失效。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = onStartRoot,
+                            enabled = !rootBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (rootBusy) "正在执行…" else "开始获取 Root")
+                        }
+                        if (rootTitle.isNotBlank()) {
+                            Text(rootTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                rootDetail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 
@@ -368,6 +421,7 @@ class MainActivity : ComponentActivity() {
                             DropdownMenuItem(text = { Text("配对无线调试") }, onClick = { menuExpanded = false; onPair() })
                             DropdownMenuItem(text = { Text("启动 Shizuku 服务") }, onClick = { menuExpanded = false; onStart() })
                             HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+                            DropdownMenuItem(text = { Text("获取 Root（iQOO Pad 2）") }, onClick = { menuExpanded = false; onStartRoot() })
                             DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
                             DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
                             DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
@@ -465,6 +519,7 @@ class MainActivity : ComponentActivity() {
                     return@setOnClickListener
                 }
                 dialog.dismiss()
+                rememberAdbPort(port)
                 startAdbPairing(port, code)
             }
         }
@@ -547,6 +602,7 @@ class MainActivity : ComponentActivity() {
                     return@setOnClickListener
                 }
                 dialog.dismiss()
+                rememberAdbPort(port)
                 AlertDialog.Builder(this)
                     .setTitle("确认启动 Shizuku")
                     .setMessage(
@@ -751,5 +807,65 @@ class MainActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(intent, "分享诊断报告"))
+    }
+
+    private fun loadAdbPort(): Int? {
+        val stored = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt("adb_port", -1)
+        return if (stored in 1..65535) stored else null
+    }
+
+    private fun rememberAdbPort(port: Int) {
+        adbPort = port
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt("adb_port", port).apply()
+    }
+
+    /**
+     * The root chain touches the kernel, so it is never started silently: the
+     * user has to confirm what is about to happen on their own device.
+     */
+    private fun confirmRootFlow() {
+        val port = adbPort
+        if (port == null) {
+            showMessage(
+                "缺少无线调试端口",
+                "请先完成「配对无线调试」，然后在系统无线调试页面读取连接端口并填入端口输入框。" +
+                    "GsRoot 需要这个端口来驱动设备上的利用链。"
+            )
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("确认执行 Root 利用链")
+            .setMessage(
+                "接下来会在本机设备上运行内置的 V19.1 内核利用链，仅适配 iQOO Pad 2 / iPA2453。\n\n" +
+                    "\u00b7 利用以 ADB Shell（uid 2000）身份执行，需要无线调试保持连接。\n" +
+                    "\u00b7 利用链会把 SELinux 切到 permissive，并停用 vivo 的反 root 探针；重启后这两项自动恢复。\n" +
+                    "\u00b7 成功后得到的是内存态的临时 root：完整 capability、KernelSU 集成与重启持久化都不在本次范围内。\n" +
+                    "\u00b7 如果内核没有抢到页，利用会失败并留下失效节点，必须重启设备才能继续；不要连续重复执行。"
+            )
+            .setNegativeButton("取消", null)
+            .setPositiveButton("开始执行") { _, _ ->
+                showRootTerminal = true
+                rootController.start(port)
+            }
+            .show()
+    }
+
+    private fun shareRootReport() {
+        val text = buildString {
+            append(rootController.report)
+            appendLine()
+            appendLine("----- 会话输出（尾部） -----")
+            append(rootController.terminalText.takeLast(20000))
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "GsRoot Root 报告")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, "分享 Root 报告"))
+    }
+
+    private companion object {
+        const val PREFS_NAME = "gsroot_prefs"
     }
 }
