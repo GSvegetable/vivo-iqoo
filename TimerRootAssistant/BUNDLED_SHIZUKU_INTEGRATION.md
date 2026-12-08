@@ -48,7 +48,7 @@ The upstream branch was resolved to commit:
 
 - Shizuku: `<历史对象 SHA>`
 - Repository: <链接已移除>
-- API is a Git submodule at `api`; its resolved tree must also be pinned before vendoring.
+- Shizuku-API submodule HEAD: `<历史对象 SHA>` (repository: <链接已移除>).
 
 This is a moving upstream master snapshot, not a release tag. The exact commit above is the only source reference for this investigation; do not silently update it.
 
