@@ -7,6 +7,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
+import android.widget.EditText
+import com.gongshui.timerrootassistant.adb.AdbInvalidPairingCodeException
+import com.gongshui.timerrootassistant.adb.AdbKey
+import com.gongshui.timerrootassistant.adb.AdbPairingClient
+import com.gongshui.timerrootassistant.adb.AdbServerStarter
+import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -16,6 +23,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executors
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
     private lateinit var output: TextView
@@ -389,7 +399,7 @@ class MainActivity : Activity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("TimerRoot Assistant 0.4.0-dev2")
+        appendReportLine("TimerRoot Assistant 0.4.0-dev3")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
