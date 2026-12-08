@@ -4,7 +4,7 @@
 **研究方向：** Android Linux 内核、CVE-2026-98260、TimerRoot 适配与设备端验证  
 **主要目标设备：** vivo iQOO Pad 2（iPA2453 / DPD2345）  
 **当前阶段：** 研究与测试阶段  
-**Root 状态：** 未确认任何版本在目标设备上取得真实、完整、可复核的 Root  
+**Root 状态：** 来源仓库报告 V19.1 已在目标设备取得临时 UID 0 shell；V20–V26 的完整 capability 路线仍未验证  
 **文档用途：** 项目总览、版本索引、代码入口、研究状态与证据记录
 
 ---
@@ -13,19 +13,19 @@
 
 本仓库记录 vivo / iQOO Android 设备上的内核适配研究，重点是围绕 CVE-2026-98260 的 TimerRoot 技术路线开展设备差异分析、源码移植、配置推导、诊断程序开发和实验验证。
 
-**本项目目前没有任何一个版本被确认成功取得真实 Root。**
+**状态更新（2026-12-08）：** 配套只读来源仓库 `GSvegetable/TimerRoot-vivo` 已记录 V12–V26。其提交历史将 V19.1 标记为在 iQOO Pad 2 上取得临时 UID 0 shell 的设备验证版本；V20–V26 属于完整 capability 方向的后续实验。当前最新 V26 尚无可复核的真机成功日志。
 
 仓库中存在多份源码、多个历史版本、多个二进制样本、设备配置和自动化脚本。这些文件代表不同阶段的研究成果或测试候选，不代表它们已经在目标设备上成功运行。不得将“存在可执行文件”“编译成功”“配置自检通过”“捕获到内核分配记录”“凭据字段发生变化”或“脚本返回成功”写成 Root 成功。
 
-当前已记录的最高进展是：历史测试曾报告捕获到目标 cred 分配记录，并观察到部分 UID/GID 字段发生变化；但有效 UID、Linux capability、补充组、子进程存活、交互式 shell、SELinux 状态及 KernelSU 加载状态没有形成同一轮次的完整证据链。历史记录还包含子进程报告缺失和设备异常重启等失败现象。
+当前进展必须分成两条路线：基础临时 Root shell 路线，来源仓库报告 V19.1 已在目标平板取得 UID 0 shell；完整 capability 路线从 V20 延续至 V26，经历多轮设备重启、状态判定和日志/握手问题修订。V26 目前只有代码与版本说明，尚未看到其真机运行结果。V19.1 的原始设备日志与证据包仍需补入本仓库，故本仓库尚未独立复核该结果。
 
 因此，项目状态必须统一标记为：
 
-> **UNVERIFIED / TESTING — 尚未证明目标设备获得 Root。**
+> **PARTIALLY VERIFIED / TESTING — 来源仓库报告 V19.1 取得临时 UID 0 shell；完整 capability / KernelSU 路线尚未验证。**
 
 任何后续版本都必须通过真实设备验证和独立证据复核后，才能改变这一状态。
 
-## 2. 研究目标与范围
+## 最新版本同步\n\n- 配套只读来源：[`GSvegetable/TimerRoot-vivo`](https://github.com/GSvegetable/TimerRoot-vivo)\n- 本次同步基线：来源仓库 `main` HEAD `f0b1ad9d44aa03d5a862c396450b3d85021380a4`\n- 最新开发版本：V26（2026-12-08）；V26 的修订目标是改善日志完整性、进程握手与失败诊断，尚无本次可见的真机成功证据。\n- 已报告的设备验证回退点：V19.1（临时 UID 0 shell）；完整证据包仍待归档。\n- 版本时间线、状态边界与资料冲突见 [`docs/12-timerroot-v12-v26-sync.md`](docs/12-timerroot-v12-v26-sync.md)。\n\n## 2. 研究目标与范围
 
 ### 2.1 主要目标
 
@@ -156,7 +156,7 @@
 
 **版本编号必须以实际源码、提交 SHA、二进制 SHA-256 和测试记录为准。不得仅根据时间顺序推断版本关系。**
 
-## 5. 仓库结构与资料职责
+### 4.8 V12–V26：配套仓库版本线\n\nV12–V26 的开发记录位于独立的只读分发/开发仓库。V19.1 被来源提交记录标记为目标平板上的临时 UID 0 shell 验证点；V20–V26 是后续完整 capability 实验线。V26 是 2026-12-08 的最新开发版本，但尚无可复核的真机成功结果。完整摘要见 [`docs/12-timerroot-v12-v26-sync.md`](docs/12-timerroot-v12-v26-sync.md)。\n\n## 5. 仓库结构与资料职责
 
 ```text
 vivo-iqoo/
@@ -175,7 +175,7 @@ vivo-iqoo/
 │   ├── 08-iqoo-pad2-timerroot-followup.md
 │   ├── 09-ipa2453-port-handover.md
 │   ├── 10-timerroot-distribution-sync.md
-│   └── 11-root-drop-integration-review.md
+│   ├── 11-root-drop-integration-review.md\n│   └── 12-timerroot-v12-v26-sync.md
 │
 ├── src/
 │   ├── ipa2453/
@@ -227,7 +227,7 @@ vivo-iqoo/
 | `08-iqoo-pad2-timerroot-followup.md` | iQOO Pad 2 后续诊断记录，包含 v4/v5 阶段摘要 |
 | `09-ipa2453-port-handover.md` | iPA2453 移植路线、参考来源和历史判断 |
 | `10-timerroot-distribution-sync.md` | 与 TimerRoot-vivo 分发仓库的关系 |
-| `11-root-drop-integration-review.md` | 根目录新增适配资料的整合审阅 |
+| `11-root-drop-integration-review.md` | 根目录新增适配资料的整合审阅 |\n| `12-timerroot-v12-v26-sync.md` | TimerRoot-vivo V12–V26 版本线、验证状态与同步边界 |
 
 ### 5.2 `src/snapshots/`：历史源码
 
