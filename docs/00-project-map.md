@@ -1,17 +1,17 @@
-# 项目结构与状态
+# 项目结构与状态说明
 
-## 项目定位
+## 1. 项目定位
 
-这是一个围绕 Android 内核问题及其在 vivo / iQOO 设备环境中移植研究的仓库。当前仓库已经不再只是研究档案：2026-12-03 新增了一组 iPA2453 设备适配候选资料，包括源码、二进制、设备 profile、主机/设备脚本和主机端模型测试。
+本仓库用于归档 Android 内核适配研究及其在 vivo / iQOO 设备环境中的验证资料。研究内容包括源码谱系、设备配置、实验记录、静态审阅和验证证据。
 
-必须区分“资料齐备”与“设备验证完成”。新文件的存在不代表构建可复现，也不代表设备已取得稳定、可重复的 Root。
+当前仓库包含一组面向 iQOO Pad 2（iPA2453）的适配候选资料，包括源码、二进制、设备 profile、主机端与设备端脚本，以及主机端模型测试。资料入库仅表示文件已归档，不代表构建可复现或设备端验证完成。
 
-## 目录与文件分层
+## 2. 目录结构
 
 ```text
 vivo-iqoo/
-├── README.md                         # 当前交接入口
-├── docs/                             # 项目地图、证据、审阅与交接文档
+├── README.md
+├── docs/
 │   ├── 00-project-map.md
 │   ├── 01-source-lineage.md
 │   ├── 02-device-evidence.md
@@ -27,54 +27,57 @@ vivo-iqoo/
 │   └── 12-timerroot-v12-v26-sync.md
 ├── src/
 │   ├── ipa2453/
-│   │   └── timer_ipa2453.c           # 当前 iPA2453 定向源码
-│   └── snapshots/                    # 多设备历史源码快照
-├── tests/
-│   └── host/
-│       └── test_credlayout.c         # 主机端模型测试
-├── profiles/
-│   └── experimental/iPA2453/         # 历史脱敏占位配置
-├── artifacts/
-│   └── binaries/unmapped/            # 未建立来源映射的历史二进制
-├── research/raw-notes/               # 脱敏研究摘要
-├── timer_ipa2453                     # 新增：随提交提供的二进制
-├── ipa2453.conf                      # 新增：设备专用 profile
-├── run_root.sh                       # 新增：主机端流程脚本
-├── preflight.sh                      # 新增：主机端预检脚本
-├── on_device.sh                      # 新增：设备端入口脚本
-├── probe.sh                          # 新增：结果采集脚本
-├── make_dirty_conf.sh                # 新增：profile 身份字段生成/部署脚本
-└── SHA256SUMS                        # 新增：当前仅记录二进制哈希
+│   │   └── timer_ipa2453.c
+│   └── snapshots/
+│       └── timer_vivo-multidevice-port.c
+├── tests/host/
+│   └── test_credlayout.c
+├── profiles/experimental/iPA2453/
+├── artifacts/binaries/unmapped/
+├── research/raw-notes/
+├── timer_ipa2453
+├── ipa2453.conf
+├── run_root.sh
+├── preflight.sh
+├── on_device.sh
+├── probe.sh
+├── make_dirty_conf.sh
+└── SHA256SUMS
 ```
 
-## 资料层级
+## 3. 资料分层
 
-### 历史研究与源码快照
+### 3.1 历史研究资料
 
-`docs/07-*` 至 `docs/10-*` 和 `research/raw-notes/` 保存历史研究、截图分析、交接记录和来源对照。`src/snapshots/timer_vivo-multidevice-port.c` 是多设备研究源码快照，不能当作新 iPA2453 源码的旧版本或直接替代品。
+`docs/` 与 `research/raw-notes/` 保存项目背景、设备证据、配置审阅、历史实验及交接记录。相关内容应结合各文档标注的时间和证据来源理解。
 
-### iPA2453 适配候选资料
+### 3.2 历史源码快照
 
-`src/ipa2453/` 中的 C 源码、根目录的运行时二进制、profile 和脚本，以及 `tests/host/` 中的主机端测试共同构成一组设备适配候选资料。它们与旧快照、旧二进制样本及历史占位配置的性质不同。各文件的关系、冲突和审阅边界见 `docs/11-root-drop-integration-review.md`。
+`src/snapshots/timer_vivo-multidevice-port.c` 是多设备移植研究快照，包含 Pixel 目标声明、vivo 适配逻辑及 Samsung 专用分支。该文件不属于当前 iPA2453 定向源码的正式历史版本链。
 
-### 历史配置与样本
+### 3.3 iPA2453 适配候选资料
 
-`profiles/experimental/iPA2453/` 中的旧配置仍是脱敏占位材料；根目录的 `ipa2453.conf` 则含设备专属参数，不能把两者统称为占位配置。`artifacts/binaries/unmapped/` 中的旧样本仍未映射，不因新二进制出现而自动获得版本关系。
+`src/ipa2453/` 中的源码、根目录二进制、设备 profile、运行脚本及主机端模型测试共同构成当前候选资料组。其文件关系、静态审阅结果和适用边界见 `docs/11-root-drop-integration-review.md`。
 
-## 当前审阅结论
+### 3.4 历史配置与二进制样本
 
-- **源码**：有一份多设备历史快照和一份新加入的 iPA2453 定向源码；新源码尚缺可复现构建记录。
-- **配置**：旧配置为脱敏占位材料；新 profile 含设备专属数据，来源与适用范围需要独立核验。
-- **脚本**：新增主机端、设备端及辅助脚本；静态审阅发现预检空输出继续执行、配置内核不匹配仅警告等需复核问题。
-- **测试**：新增主机端布局模型测试；不等同于真实设备验证。
-- **二进制**：新增候选二进制及一条 SHA-256 记录；尚未证明源码/二进制可复现对应。
-- **设备状态**：当前资料仍不足以证明目标设备已获得稳定、可重复且独立复核的完整 Root。
+`profiles/experimental/iPA2453/` 中的文件为历史脱敏配置样本；根目录 `ipa2453.conf` 含设备专用参数，两者性质不同。`artifacts/binaries/unmapped/` 保存尚未与源码版本、构建环境和测试轮次建立映射关系的历史二进制。
 
-## 公开范围说明
+## 4. 当前审阅结论
 
-根目录新增的 profile 和二进制属于需要单独评估公开风险的设备专用材料。当前分支文件树的整理不等于 Git 历史清理；旧提交、备份分支和其他克隆副本可能仍保留旧版本或敏感材料。
+| 类别 | 当前状态 |
+|---|---|
+| 源码 | 已归档多设备历史快照及 iPA2453 定向源码；后者缺少可复现构建记录 |
+| 配置 | 存在历史脱敏配置及设备专用 profile；参数来源与适用范围仍需核验 |
+| 脚本 | 已归档主机端、设备端和辅助脚本；静态审阅发现若干失败处理边界需进一步验证 |
+| 测试 | 存在主机端布局模型测试，不构成真实设备验证 |
+| 二进制 | 存在候选二进制及有限哈希记录，尚未建立完整源码映射 |
+| 设备状态 | 当前档案不足以独立确认稳定、可重复的完整 Root |
 
+## 5. TimerRoot-vivo 版本同步
 
-## 2026-12-08 版本同步状态
+配套开发仓库 [GSvegetable/TimerRoot-vivo](https://github.com/GSvegetable/TimerRoot-vivo) 的版本记录已更新至 V26。本仓库通过 `docs/12-timerroot-v12-v26-sync.md` 记录其版本线和验证状态。
 
-配套只读来源仓库 `GSvegetable/TimerRoot-vivo` 已推进至 V26。本仓库新增 `docs/12-timerroot-v12-v26-sync.md`，并更新 README、研究时间线及 iQOO Pad 2 后续记录。来源仓库提交记录报告 V19.1 在目标设备取得临时 UID 0 shell；V20–V26 属于完整 capability 实验线，V26 尚无可复核的真机成功结果。来源仓库保持只读，本仓库不复制其中的二进制和运行脚本。
+来源仓库提交记录将 V19.1 标记为目标设备临时 UID 0 shell 的验证版本；V20–V26 属于完整 capability 后续实验路线。V26 是 2026-12-08 的最新开发版本，但目前没有可复核的真机成功记录。V19.1 的原始证据包尚未归档至本仓库，因此该结果仍标注为“来源仓库报告已验证”。
+
+本次同步仅更新研究文档，不复制来源仓库中的二进制、脚本或设备运行文件。来源仓库保持只读。
