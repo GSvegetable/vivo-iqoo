@@ -12,7 +12,10 @@ import java.io.IOException
 class AdbServerStarter(context: Context) {
     private val appContext = context.applicationContext
 
-    fun start(port: Int): String {\n        check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) { "Wireless debugging pairing requires Android 11 or later" }
+    fun start(port: Int): String {
+        check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            "Wireless debugging pairing requires Android 11 or later"
+        }
         require(port in 1..65535) { "ADB port is out of range" }
 
         val key = AdbKey(
