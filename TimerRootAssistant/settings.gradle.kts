@@ -4,6 +4,7 @@ pluginManagement {
         id("com.android.application") version "8.10.1"
         id("com.android.library") version "8.10.1"
         id("org.jetbrains.kotlin.android") version "2.1.21"
+        id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
         id("dev.rikka.tools.refine") version "4.4.0"
     }
 }
