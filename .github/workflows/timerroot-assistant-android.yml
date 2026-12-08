@@ -50,6 +50,10 @@ jobs:
         with:
           gradle-version: "8.14"
 
+      - name: Apply TimerRoot package identity to Shizuku sources
+        working-directory: TimerRootAssistant
+        run: bash scripts/apply-shizuku-identity.sh
+
       - name: Build debug APK
         working-directory: TimerRootAssistant
         run: gradle --no-daemon :app:assembleDebug
