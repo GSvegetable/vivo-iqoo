@@ -160,11 +160,13 @@ class MainActivity : ComponentActivity() {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 100.dp)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // Scrollable content begins beneath the floating glass, then moves
+                    // behind it as the user scrolls so the glass can refract real text.
+                    Spacer(Modifier.height(88.dp))
                     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("服务状态", style = MaterialTheme.typography.titleMedium)
