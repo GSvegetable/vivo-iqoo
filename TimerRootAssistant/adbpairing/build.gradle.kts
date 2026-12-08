@@ -1,6 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
+    id("dev.rikka.tools.refine")
 }
 android {
     namespace = "com.gongshui.timerrootassistant.adb"
@@ -26,5 +27,6 @@ dependencies {
     implementation("org.bouncycastle:bcpkix-jdk18on:1.80")
     implementation("io.github.vvb2060.ndk:boringssl:20250114")
     implementation("org.lsposed.libcxx:libcxx:27.0.12077973")
+    implementation(libs.hidden.compat)
     compileOnly(libs.hidden.stub)
 }

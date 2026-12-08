@@ -16,17 +16,25 @@ UPSTREAM="$SHIZUKU/manager/src/main"
 cp "$UPSTREAM/java/moe/shizuku/manager/adb/AdbPairingClient.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
 cp "$UPSTREAM/java/moe/shizuku/manager/adb/AdbKey.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
 cp "$UPSTREAM/java/moe/shizuku/manager/adb/AdbException.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
+cp "$UPSTREAM/java/moe/shizuku/manager/adb/AdbClient.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
+cp "$UPSTREAM/java/moe/shizuku/manager/adb/AdbMessage.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
+cp "$UPSTREAM/java/moe/shizuku/manager/adb/AdbProtocol.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
 cp "$UPSTREAM/jni/adb_pairing.cpp" "$DEST/cpp/"
 cp "$UPSTREAM/jni/adb_pairing.h" "$DEST/cpp/"
 cp "$UPSTREAM/jni/logging.h" "$DEST/cpp/"
 cp "$UPSTREAM/jni/misc.cpp" "$DEST/cpp/"
 cp "$UPSTREAM/jni/misc.h" "$DEST/cpp/"
+cp "$UPSTREAM/jni/starter.cpp" "$DEST/cpp/"
+cp "$UPSTREAM/jni/selinux.cpp" "$DEST/cpp/"
+cp "$UPSTREAM/jni/selinux.h" "$DEST/cpp/"
+cp "$UPSTREAM/jni/cgroup.cpp" "$DEST/cpp/"
+cp "$UPSTREAM/jni/cgroup.h" "$DEST/cpp/"
 python3 - "$DEST" <<'PY'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1])
 java = root / "java/com/gongshui/timerrootassistant/adb"
-for name in ("AdbPairingClient.kt", "AdbKey.kt", "AdbException.kt"):
+for name in ("AdbPairingClient.kt", "AdbKey.kt", "AdbException.kt", "AdbClient.kt", "AdbMessage.kt", "AdbProtocol.kt"):
     path = java / name
     source = path.read_text(encoding="utf-8").replace(
         "package moe.shizuku.manager.adb",
@@ -35,6 +43,43 @@ for name in ("AdbPairingClient.kt", "AdbKey.kt", "AdbException.kt"):
         source = source.replace("import rikka.core.ktx.unsafeLazy\n", "")
         source = source.replace("by unsafeLazy", "by lazy(LazyThreadSafetyMode.NONE)")
         source = source.replace("        Log.d(TAG, privateKey.toString())\n", "")
+    if name in ("AdbMessage.kt", "AdbProtocol.kt"):
+        pass
+    if name == "AdbClient.kt":
+        source = source.replace("import android.util.Log\\n", "import android.util.Log\\nimport android.os.Build\\n")
+        source = source.replace("import moe.shizuku.manager.ktx.logd\\n", "")
+        source = source.replace("import rikka.core.util.BuildUtils\\n", "")
+        source = source.replace("import java.net.Socket\\n", "import java.net.Socket\\nimport java.net.InetSocketAddress\\nimport java.io.IOException\\n")
+        source = source.replace("class AdbClient(", "internal class AdbClient(")
+        source = source.replace("fun shellCommand(command: String,", "internal fun shellCommand(command: String,")
+        source = source.replace("if (!BuildUtils.atLeast29)", "if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)")
+        source = source.replace(
+            "        socket = Socket(host, port)\\n        socket.tcpNoDelay = true\\n",
+            """        socket = Socket().apply {
+            tcpNoDelay = true
+            connect(InetSocketAddress(host, port), 10_000)
+            soTimeout = 10_000
+        }
+""")
+        source = source.replace("            tlsSocket.startHandshake()\\n",
+                                "            tlsSocket.soTimeout = 10_000\\n            tlsSocket.startHandshake()\\n")
+        source = source.replace(
+            """        val data: ByteArray?
+        if (dataLength >= 0) {
+            data = ByteArray(dataLength)
+            inputStream.readFully(data, 0, dataLength)
+        } else {
+            data = null
+        }
+""",
+            """        if (dataLength !in 0..A_MAXDATA) {
+            throw IOException("ADB packet length is outside the protocol limit")
+        }
+        val data = ByteArray(dataLength)
+        if (dataLength > 0) {
+            inputStream.readFully(data, 0, dataLength)
+        }
+""")
     if name == "AdbPairingClient.kt":
         source = source.replace("import java.net.Socket\n",
                                 "import java.net.Socket\nimport java.net.InetSocketAddress\n")
@@ -60,6 +105,13 @@ for name in ("AdbPairingClient.kt", "AdbKey.kt", "AdbException.kt"):
         source = source.replace("        fun start(): Boolean {\n",
                                 "        fun start(): Boolean {\n            check(state == State.Ready) { \"Pairing client can only be started once\" }\n")
     path.write_text(source, encoding="utf-8")
+starter = root / "cpp/starter.cpp"
+starter_source = starter.read_text(encoding="utf-8")
+old_package = '#define PACKAGE_NAME "moe.shizuku.privileged.api"'
+new_package = '#define PACKAGE_NAME "com.gongshui.timerrootassistant"'
+if old_package not in starter_source:
+    raise SystemExit("Pinned starter package identity changed unexpectedly")
+starter.write_text(starter_source.replace(old_package, new_package), encoding="utf-8")
 cpp = root / "cpp/adb_pairing.cpp"
 source = cpp.read_text(encoding="utf-8")
 old = 'env->FindClass("moe/shizuku/manager/adb/PairingContext")'
