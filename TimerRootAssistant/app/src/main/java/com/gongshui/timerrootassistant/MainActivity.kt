@@ -136,6 +136,7 @@ class MainActivity : ComponentActivity() {
             Box(
                 Modifier
                     .fillMaxSize()
+                    .layerBackdrop(backdrop)
                     .background(
                         Brush.linearGradient(
                             if (dark) listOf(
@@ -149,7 +150,6 @@ class MainActivity : ComponentActivity() {
                             )
                         )
                     )
-                    .layerBackdrop(backdrop)
             ) {
                 Column(
                     modifier = Modifier
