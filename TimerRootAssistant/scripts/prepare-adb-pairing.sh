@@ -16,7 +16,7 @@ UPSTREAM="$SHIZUKU/manager/src/main"
 for source in AdbPairingClient AdbKey AdbException AdbClient AdbMessage AdbProtocol; do
   cp "$UPSTREAM/java/moe/shizuku/manager/adb/$source.kt" "$DEST/java/com/gongshui/timerrootassistant/adb/"
 done
-for source in adb_pairing.cpp adb_pairing.h logging.h misc.cpp misc.h starter.cpp selinux.cpp selinux.h cgroup.cpp cgroup.h; do
+for source in adb_pairing.cpp adb_pairing.h android.cpp android.h logging.h misc.cpp misc.h starter.cpp selinux.cpp selinux.h cgroup.cpp cgroup.h; do
   cp "$UPSTREAM/jni/$source" "$DEST/cpp/"
 done
 
