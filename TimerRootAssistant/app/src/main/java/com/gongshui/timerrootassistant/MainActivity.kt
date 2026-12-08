@@ -17,6 +17,13 @@ import com.gongshui.timerrootassistant.adb.AdbPairingClient
 import com.gongshui.timerrootassistant.adb.AdbServerStarter
 import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,7 +136,7 @@ class MainActivity : ComponentActivity() {
             GlassStyle.clear.then { shape(RoundedCornerShape(percent = 50)) }
         }
         val menuGlassStyle = remember {
-            GlassStyle.clear.then { shape(CircleShape) }
+            GlassStyle.clear.then { shape(RoundedCornerShape(28.dp)) }
         }
         var menuExpanded by remember { mutableStateOf(false) }
         val dark = isSystemInDarkTheme()
@@ -287,34 +294,67 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
+                    // Apple-inspired anchored glass menu: it grows from the hamburger
+                    // button instead of appearing as a stock platform dropdown.
+                    AnimatedVisibility(
+                        visible = menuExpanded,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 76.dp, end = 18.dp),
+                        enter = fadeIn(animationSpec = spring(stiffness = 420f)) +
+                            scaleIn(
+                                initialScale = 0.78f,
+                                transformOrigin = TransformOrigin(1f, 0f),
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                            ),
+                        exit = fadeOut() + scaleOut(
+                            targetScale = 0.88f,
+                            transformOrigin = TransformOrigin(1f, 0f),
+                            animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)
+                        )
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("打开无线调试") },
-                            onClick = { menuExpanded = false; onOpenWireless() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("配对无线调试") },
-                            onClick = { menuExpanded = false; onPair() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("启动 Shizuku 服务") },
-                            onClick = { menuExpanded = false; onStart() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("检测设备信息") },
-                            onClick = { menuExpanded = false; onDiagnostics() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("检查 Root 通道") },
-                            onClick = { menuExpanded = false; onRootCheck() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("分享诊断报告") },
-                            onClick = { menuExpanded = false; onShare() }
-                        )
+                        Box(
+                            modifier = Modifier
+                                .width(276.dp)
+                                .hazeGlass(
+                                    input = HazeInput.Sources(hazeState),
+                                    style = menuGlassStyle,
+                                    performanceMode = HazePerformanceMode.Quality
+                                )
+                                .clickable(enabled = false) {},
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("打开无线调试") },
+                                    onClick = { menuExpanded = false; onOpenWireless() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("配对无线调试") },
+                                    onClick = { menuExpanded = false; onPair() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("启动 Shizuku 服务") },
+                                    onClick = { menuExpanded = false; onStart() }
+                                )
+                                HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+                                DropdownMenuItem(
+                                    text = { Text("检测设备信息") },
+                                    onClick = { menuExpanded = false; onDiagnostics() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("检查 Root 通道") },
+                                    onClick = { menuExpanded = false; onRootCheck() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("分享诊断报告") },
+                                    onClick = { menuExpanded = false; onShare() }
+                                )
+                            }
+                        }
                     }
                 }
             }
