@@ -14,10 +14,17 @@ import com.gongshui.timerrootassistant.adb.AdbKey
 import com.gongshui.timerrootassistant.adb.AdbPairingClient
 import com.gongshui.timerrootassistant.adb.AdbServerStarter
 import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.selection.SelectionContainer
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -28,8 +35,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
-    private lateinit var output: TextView
-    private lateinit var shizukuStatus: TextView
+    private var reportText by mutableStateOf("尚未检测。")
+    private var shizukuStatus by mutableStateOf("Shizuku：尚未检测")
     private val report = StringBuilder()
     private val permissionRequestCode = 1001
     private val pairingExecutor = Executors.newSingleThreadExecutor()
@@ -58,88 +65,128 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
+        setContent {
+            val dark = isSystemInDarkTheme()
+            val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+            } else {
+                if (dark) darkColorScheme() else lightColorScheme()
+            }
+            MaterialTheme(colorScheme = colors) {
+                GsRootScreen(
+                    status = shizukuStatus,
+                    report = reportText,
+                    onOpenWireless = { openWirelessDebuggingSettings() },
+                    onPair = { showAdbPairingDialog() },
+                    onStart = { showServerStartDialog() },
+                    onRefresh = { refreshShizukuStatus() },
+                    onGrant = { requestShizukuPermission() },
+                    onDiagnostics = { runDiagnostics() },
+                    onRootCheck = { confirmRootCheck() },
+                    onShare = { shareReport() }
+                )
+            }
         }
-        val title = TextView(this).apply {
-            text = "GsRoot"
-            textSize = 24f
-        }
-        val subtitle = TextView(this).apply {
-            text = "内置 ADB 配对 · 一键启动 Shizuku · 0.4.1-dev1"
-            textSize = 14f
-            setPadding(0, 8, 0, 16)
-        }
-        val guide = TextView(this).apply {
-            text = "当前版本支持在本应用内完成无线调试配对，并通过用户确认的 ADB Shell（UID 2000）启动内置 Shizuku Server。不会自动提权，不会执行用户自定义命令，也不会写入系统分区或修改启动设置。"
-            textSize = 14f
-            setPadding(0, 0, 0, 12)
-        }
-        shizukuStatus = TextView(this).apply {
-            textSize = 15f
-            setPadding(0, 8, 0, 12)
-            text = "Shizuku：尚未检测"
-        }
-        val openWirelessSettings = Button(this).apply {
-            text = "打开无线调试设置"
-            setOnClickListener { openWirelessDebuggingSettings() }
-        }
-        val pair = Button(this).apply {
-            text = "在本应用内配对无线调试"
-            setOnClickListener { showAdbPairingDialog() }
-        }
-        val startServer = Button(this).apply {
-            text = "启动内置 Shizuku 服务"
-            setOnClickListener { showServerStartDialog() }
-        }
-        val refresh = Button(this).apply {
-            text = "检测 Shizuku 连接"
-            setOnClickListener { refreshShizukuStatus() }
-        }
-        val grant = Button(this).apply {
-            text = "请求本应用的 Shizuku 授权"
-            setOnClickListener { requestShizukuPermission() }
-        }
-        val scan = Button(this).apply {
-            text = "检测设备信息"
-            setOnClickListener { runDiagnostics() }
-        }
-        val verify = Button(this).apply {
-            text = "检查现有 Root 通道"
-            setOnClickListener { confirmRootCheck() }
-        }
-        val export = Button(this).apply {
-            text = "分享诊断报告"
-            setOnClickListener { shareReport() }
-        }
-        output = TextView(this).apply {
-            textSize = 13f
-            setTextIsSelectable(true)
-            text = "尚未检测。"
-        }
-        val scroll = ScrollView(this).apply { addView(output) }
-
-        root.addView(title)
-        root.addView(subtitle)
-        root.addView(guide)
-        root.addView(shizukuStatus)
-        root.addView(openWirelessSettings)
-        root.addView(pair)
-        root.addView(startServer)
-        root.addView(refresh)
-        root.addView(grant)
-        root.addView(scan)
-        root.addView(verify)
-        root.addView(export)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
-
         Shizuku.addBinderReceivedListener(binderReceivedListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
         Shizuku.addRequestPermissionResultListener(permissionResultListener)
         refreshShizukuStatus()
+    }
+
+    @Composable
+    private fun GsRootScreen(
+        status: String,
+        report: String,
+        onOpenWireless: () -> Unit,
+        onPair: () -> Unit,
+        onStart: () -> Unit,
+        onRefresh: () -> Unit,
+        onGrant: () -> Unit,
+        onDiagnostics: () -> Unit,
+        onRootCheck: () -> Unit,
+        onShare: () -> Unit
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("GsRoot", fontWeight = FontWeight.SemiBold)
+                            Text("Android 系统工具", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("服务状态", style = MaterialTheme.typography.titleMedium)
+                        Text(status, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                            Text("刷新连接状态")
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Shizuku 服务", style = MaterialTheme.typography.titleMedium)
+                    Text("先开启系统无线调试，再在应用内完成配对和启动。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onOpenWireless, modifier = Modifier.fillMaxWidth()) {
+                        Text("打开无线调试设置")
+                    }
+                    OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+                        Text("配对无线调试")
+                    }
+                    OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+                        Text("启动内置 Shizuku 服务")
+                    }
+                    OutlinedButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
+                        Text("申请 GsRoot 授权")
+                    }
+                }
+
+                HorizontalDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("设备与权限检查", style = MaterialTheme.typography.titleMedium)
+                    Text("以下检查以读取信息为主，不会自动修改系统。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth()) {
+                        Text("检测设备信息")
+                    }
+                    OutlinedButton(onClick = onRootCheck, modifier = Modifier.fillMaxWidth()) {
+                        Text("检查现有 Root 通道")
+                    }
+                }
+
+                HorizontalDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("诊断报告", style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = onShare) { Text("分享") }
+                    }
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        SelectionContainer {
+                            Text(report, modifier = Modifier.padding(14.dp),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                Text("GsRoot 0.4.2-dev1 · Shizuku 身份以实际检测结果为准",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 
     override fun onResume() {
@@ -157,12 +204,12 @@ class MainActivity : Activity() {
 
     private fun appendReportLine(line: String) {
         report.append(line).append('\n')
-        output.text = report.toString()
+        reportText = report.toString()
     }
 
     private fun refreshShizukuStatus() {
         if (!Shizuku.pingBinder()) {
-            shizukuStatus.text = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
+            shizukuStatus = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
             return
         }
 
@@ -412,7 +459,7 @@ class MainActivity : Activity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.4.1-dev1")
+        appendReportLine("GsRoot 0.4.2-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
@@ -430,7 +477,7 @@ class MainActivity : Activity() {
         appendReportLine("内核版本：${readProperty("os.version")}")
         appendReportLine("")
         appendReportLine("[Shizuku]")
-        appendReportLine(shizukuStatus.text.toString())
+        appendReportLine(shizukuStatus)
         appendReportLine("注意：UID 2000 是 ADB Shell，不是 Root；UID 0 也不自动证明完整 capability 或重启持久化。")
         appendReportLine("")
         appendReportLine("[适配提示]")
