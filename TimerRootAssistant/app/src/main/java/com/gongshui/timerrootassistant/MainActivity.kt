@@ -56,12 +56,12 @@ class MainActivity : Activity() {
             textSize = 24f
         }
         val subtitle = TextView(this).apply {
-            text = "Server 核心已内置 · 授权确认 · 设备诊断 · 0.4.0-dev1"
+            text = "内置 ADB 配对 · Server 核心 · 授权确认 · 0.4.0-dev2"
             textSize = 14f
             setPadding(0, 8, 0, 16)
         }
         val guide = TextView(this).apply {
-            text = "当前版本已将 Shizuku Server、API、Provider 和授权确认组件打包进本应用。无线调试配对与服务安全启动入口尚未完成，因此当前版本不能启动内置服务。本应用不会自动提权、写入分区或修改启动设置。"
+            text = "当前版本可在本应用内完成 Android 11 及以上系统的无线调试配对，并已内置 Shizuku Server 核心。配对成功不代表 Server 已启动；安全启动链路仍在集成。本应用不会自动提权、写入分区或修改启动设置。"
             textSize = 14f
             setPadding(0, 0, 0, 12)
         }
@@ -74,7 +74,7 @@ class MainActivity : Activity() {
             text = "打开无线调试设置"
             setOnClickListener { openWirelessDebuggingSettings() }
         }
-        val refresh = Button(this).apply {
+        val pair = Button(this).apply {\n            text = "在本应用内配对无线调试"\n            setOnClickListener { showAdbPairingDialog() }\n        }\n        val refresh = Button(this).apply {
             text = "检测 Shizuku 连接"
             setOnClickListener { refreshShizukuStatus() }
         }
@@ -160,6 +160,96 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun showAdbPairingDialog() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            showMessage("系统版本不支持", "Android 无线调试配对需要 Android 11（API 30）或更新版本。")
+            return
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+        }
+        val instructions = TextView(this).apply {
+            text = "先进入“开发者选项 → 无线调试 → 使用配对码配对设备”。将系统页面显示的配对端口和 6 位配对码填在这里。连接目标固定为本机 127.0.0.1，不会连接外部主机。"
+            textSize = 14f
+        }
+        val portInput = EditText(this).apply {
+            hint = "配对端口（例如 37123）"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            singleLine = true
+        }
+        val codeInput = EditText(this).apply {
+            hint = "6 位配对码"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            singleLine = true
+        }
+        panel.addView(instructions)
+        panel.addView(portInput)
+        panel.addView(codeInput)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("无线调试配对")
+            .setView(panel)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("开始配对", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val port = portInput.text.toString().toIntOrNull()
+                val code = codeInput.text.toString()
+                if (port == null || port !in 1..65535) {
+                    portInput.error = "请输入 1–65535 之间的端口"
+                    return@setOnClickListener
+                }
+                if (!code.matches(Regex("[0-9]{6}"))) {
+                    codeInput.error = "请输入系统页面显示的 6 位数字配对码"
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                startAdbPairing(port, code)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun startAdbPairing(port: Int, code: String) {
+        if (!pairingInProgress.compareAndSet(false, true)) {
+            showMessage("正在配对", "请等待当前配对操作结束。")
+            return
+        }
+        appendReportLine("开始无线调试配对：本机端口 $port。配对码不会写入诊断报告。")
+        pairingExecutor.execute {
+            val result = runCatching {
+                val keyStore = PreferenceAdbKeyStore(
+                    getSharedPreferences("adb_pairing_keys", MODE_PRIVATE)
+                )
+                val key = AdbKey(keyStore, "TimerRoot Assistant")
+                AdbPairingClient("127.0.0.1", port, code, key).use { client ->
+                    check(client.start()) { "ADB pairing protocol did not complete" }
+                }
+            }
+            runOnUiThread {
+                pairingInProgress.set(false)
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val error = result.exceptionOrNull()
+                if (result.isSuccess) {
+                    val message = "Android 无线调试配对成功。注意：这只完成了 ADB 配对，不代表 Shizuku Server 已启动。"
+                    appendReportLine(message)
+                    showMessage("配对成功", message)
+                } else {
+                    val reason = when (error) {
+                        is AdbInvalidPairingCodeException -> "配对码不正确，请返回系统页面重新确认。"
+                        is java.net.ConnectException -> "无法连接本机配对端口，请确认配对页面仍打开且端口正确。"
+                        is java.net.SocketTimeoutException -> "配对连接超时，请确认系统配对页面仍处于等待状态。"
+                        else -> "配对失败（${error?.javaClass?.simpleName ?: "未知错误"}）。请确认端口和配对码后重试。"
+                    }
+                    appendReportLine("无线调试配对失败：$reason")
+                    showMessage("配对未完成", reason)
+                }
+            }
+        }
+    }
+
     private fun openWirelessDebuggingSettings() {
         val intents = listOf(
             Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS"),
@@ -205,7 +295,7 @@ class MainActivity : Activity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("TimerRoot Assistant 0.4.0-dev1")
+        appendReportLine("TimerRoot Assistant 0.4.0-dev2")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
