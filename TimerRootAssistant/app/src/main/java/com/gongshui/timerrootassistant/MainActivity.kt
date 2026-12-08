@@ -239,13 +239,13 @@ class MainActivity : ComponentActivity() {
                             shape = { RoundedCornerShape(percent = 50) },
                             effects = {
                                 vibrancy()
-                                blur(3f.dp.toPx())
-                                lens(14f.dp.toPx(), 28f.dp.toPx())
+                                blur(1f.dp.toPx())
+                                lens(20f.dp.toPx(), 34f.dp.toPx(), chromaticAberration = true)
                             },
                             onDrawSurface = {
                                 drawRect(
-                                    if (dark) Color.White.copy(alpha = 0.10f)
-                                    else Color.White.copy(alpha = 0.28f)
+                                    if (dark) Color.White.copy(alpha = 0.055f)
+                                    else Color.White.copy(alpha = 0.075f)
                                 )
                             }
                         ),
@@ -269,13 +269,13 @@ class MainActivity : ComponentActivity() {
                                 shape = { CircleShape },
                                 effects = {
                                     vibrancy()
-                                    blur(3f.dp.toPx())
-                                    lens(12f.dp.toPx(), 24f.dp.toPx())
+                                    blur(1f.dp.toPx())
+                                    lens(18f.dp.toPx(), 30f.dp.toPx(), chromaticAberration = true)
                                 },
                                 onDrawSurface = {
                                     drawRect(
-                                        if (dark) Color.White.copy(alpha = 0.12f)
-                                        else Color.White.copy(alpha = 0.32f)
+                                        if (dark) Color.White.copy(alpha = 0.065f)
+                                        else Color.White.copy(alpha = 0.085f)
                                     )
                                 }
                             )
