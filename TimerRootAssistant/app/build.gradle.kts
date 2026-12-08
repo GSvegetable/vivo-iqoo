@@ -36,9 +36,6 @@ kotlin {
     }
 }
 
-android {
-}
-
 val copyShizukuStarter by tasks.registering(Copy::class) {
     val starterOutput = layout.projectDirectory.file(
         "../adbpairing/build/intermediates/cmake/debug/obj/arm64-v8a/libshizuku.so"
