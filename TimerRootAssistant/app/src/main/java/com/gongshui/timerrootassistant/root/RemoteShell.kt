@@ -98,11 +98,12 @@ class RemoteShell(private val session: AdbShellSession) {
                 if (endMatch == null) {
                     null
                 } else {
-                    val beginMatch = beginPattern.find(buffer, 0, endMatch.range.first)
+                    val head = buffer.substring(0, endMatch.range.first)
+                    val beginMatch = beginPattern.find(head)
                     if (beginMatch == null) {
                         null
                     } else {
-                        val body = buffer.substring(beginMatch.range.last + 1, endMatch.range.first)
+                        val body = head.substring(beginMatch.range.last + 1)
                         buffer.delete(0, endMatch.range.last + 1)
                         Match(body, endMatch.groupValues[1].toIntOrNull() ?: -1)
                     }
