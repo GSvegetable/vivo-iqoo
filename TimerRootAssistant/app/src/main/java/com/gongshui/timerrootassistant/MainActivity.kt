@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        adbPort?.let { rootController.setPort(it) }
         Shizuku.addBinderReceivedListener(binderReceivedListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
         Shizuku.addRequestPermissionResultListener(permissionResultListener)
@@ -816,6 +817,7 @@ class MainActivity : ComponentActivity() {
 
     private fun rememberAdbPort(port: Int) {
         adbPort = port
+        rootController.setPort(port)
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt("adb_port", port).apply()
     }
 
