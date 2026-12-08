@@ -3,17 +3,24 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("dev.rikka.tools.refine")
 }
+
 android {
     namespace = "com.gongshui.timerrootassistant.adb"
     compileSdk = 36
     ndkVersion = "29.0.13113456"
     defaultConfig {
         minSdk = 26
-        externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
+        ndk { abiFilters += "arm64-v8a" }
+        externalNativeBuild {
+            cmake { cppFlags += listOf("-std=c++17") }
+        }
     }
     buildFeatures { prefab = true }
     externalNativeBuild {
-        cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.0" }
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.0"
+        }
     }
     packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions {
@@ -22,6 +29,7 @@ android {
     }
     kotlinOptions { jvmTarget = "21" }
 }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.annotation:annotation:1.9.1")
