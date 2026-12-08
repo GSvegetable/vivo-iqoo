@@ -50,3 +50,12 @@
 期间 Agent 将一次 Kernel Panic 与 rb_erase 处理 timer 树节点的路径联系起来，并提出倒序处理字段的修复方案。该解释和修复效果尚未通过独立原始日志验证。
 
 因此，当前进展应从“尚未捕获 cred 记录”更新为“曾捕获目标记录并观察到部分凭据字段修改”；但有效权限、能力集、子进程存活和交互式 shell 均未形成证据闭环。**仍未确认获得完整 Root 或 KernelSU。** 详见 docs/08-iqoo-pad2-timerroot-followup.md。
+
+
+## 配套仓库版本线更新（2026-12-08）
+
+本次只读审阅配套仓库 [GSvegetable/TimerRoot-vivo](https://github.com/GSvegetable/TimerRoot-vivo)，其 main HEAD 为 `f0b1ad9d44aa03d5a862c396450b3d85021380a4`。版本说明覆盖 V12、V13、V16–V26；V14/V15 有对应运行脚本，但没有同名说明文档，不对其内容作推断。
+
+来源提交记录将 V19.1 标记为 iQOO Pad 2 上取得临时 UID 0 shell 的设备验证版本。V20 起转向完整 capability 目标，V21–V26 持续处理设备重启、状态核验、日志持久化和父子进程交接等问题。V26 于 2026-12-08 更新，是当前最新开发版本；其文档说明了针对前一版本日志和握手问题的修订，但本次未发现 V26 的真机成功日志或完整证明文件。
+
+因此，时间线现分为“V19.1 基础临时 Root shell（来源仓库报告已验证）”与“V20–V26 完整 capability 实验线（尚未验证）”。两者不能混为一项 Root 成果。完整版本摘要与来源提交索引见 `docs/12-timerroot-v12-v26-sync.md`。
