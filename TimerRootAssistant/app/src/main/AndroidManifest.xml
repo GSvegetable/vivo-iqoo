@@ -11,7 +11,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="TimerRoot Assistant"
+        android:label="GsRoot"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
         <meta-data
