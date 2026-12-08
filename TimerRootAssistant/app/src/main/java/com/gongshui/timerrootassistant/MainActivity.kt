@@ -457,34 +457,51 @@ class MainActivity : Activity() {
     }
 
     private fun checkRootStatus() {
+        if (!pairingInProgress.compareAndSet(false, true)) {
+            showMessage("操作进行中", "请等待当前配对或启动操作结束。")
+            return
+        }
         appendReportLine("")
         appendReportLine("[现有 Root 通道检查]")
-        val result = try {
-            val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
-            val finished = process.waitFor(8, TimeUnit.SECONDS)
-            if (!finished) {
-                process.destroyForcibly()
-                appendReportLine("su 检查超时（8 秒），已停止本次检查。")
-                false
-            } else {
-                val stdout = process.inputStream.bufferedReader().use { it.readText() }.trim()
-                val stderr = process.errorStream.bufferedReader().use { it.readText() }.trim()
-                val exitCode = process.exitValue()
-                appendReportLine("su 退出码：$exitCode")
-                if (stdout.isNotBlank()) appendReportLine("su 输出：$stdout")
-                if (stderr.isNotBlank()) appendReportLine("su 错误：$stderr")
-                exitCode == 0 && stdout.contains("uid=0")
+        appendReportLine("正在进行只读检查；不会尝试获取 Root 或修改系统。")
+
+        pairingExecutor.execute {
+            val lines = runCatching {
+                val process = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
+                val finished = process.waitFor(8, TimeUnit.SECONDS)
+                if (!finished) {
+                    process.destroyForcibly()
+                    listOf(
+                        "su 检查超时（8 秒），已停止本次检查。",
+                        "结论：未确认可用的 UID 0 su 通道。"
+                    )
+                } else {
+                    val stdout = process.inputStream.bufferedReader().use { it.readText() }.trim()
+                    val stderr = process.errorStream.bufferedReader().use { it.readText() }.trim()
+                    val exitCode = process.exitValue()
+                    buildList {
+                        add("su 退出码：$exitCode")
+                        if (stdout.isNotBlank()) add("su 输出：$stdout")
+                        if (stderr.isNotBlank()) add("su 错误：$stderr")
+                        val rootAvailable = exitCode == 0 && Regex("(^|\\s)uid=0([(:]|\\s|$)").containsMatchIn(stdout)
+                        add(if (rootAvailable) "结论：检测到可用的 UID 0 su 通道。" else "结论：未确认可用的 UID 0 su 通道。")
+                    }
+                }
+            }.getOrElse {
+                listOf(
+                    "无法调用 su：${it.javaClass.simpleName}: ${it.message ?: "未知错误"}",
+                    "结论：未确认可用的 UID 0 su 通道。"
+                )
             }
-        } catch (e: Exception) {
-            appendReportLine("无法调用 su：${e.javaClass.simpleName}: ${e.message ?: "未知错误"}")
-            false
+
+            runOnUiThread {
+                pairingInProgress.set(false)
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                lines.forEach { appendReportLine(it) }
+                appendReportLine("注意：这不等同于完整 Linux capability、KernelSU 集成或重启后持久化。")
+                appendReportLine("本检查仅验证现有 su 通道，不会尝试获取 Root 权限。")
+            }
         }
-        appendReportLine(
-            if (result) "结论：检测到可用的 UID 0 su 通道。"
-            else "结论：未确认可用的 UID 0 su 通道。"
-        )
-        appendReportLine("注意：这不等同于完整 Linux capability、KernelSU 集成或重启后持久化。")
-        appendReportLine("本检查仅验证现有 su 通道，不会尝试获取 Root 权限。")
     }
 
     private fun readProperty(name: String): String =
