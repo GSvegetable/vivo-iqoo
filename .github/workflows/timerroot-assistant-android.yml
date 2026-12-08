@@ -1,0 +1,125 @@
+name: Build GsRoot APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "assistant-app/**"
+    paths:
+      - "TimerRootAssistant/**"
+      - "third_party/Shizuku"
+      - ".gitmodules"
+      - ".github/workflows/timerroot-assistant-android.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "TimerRootAssistant/**"
+      - "third_party/Shizuku"
+      - ".gitmodules"
+      - ".github/workflows/timerroot-assistant-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+
+      - name: Set up Gradle 8.14
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14"
+
+      - name: Verify pinned upstream revisions
+        working-directory: TimerRootAssistant
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ../third_party/Shizuku rev-parse HEAD)" = "b844bc491f1790c72328e1a8e5b2349f8978f0ea"
+          test "$(git -C ../third_party/Shizuku/api rev-parse HEAD)" = "a27f6e4151ba7b39965ca47edb2bf0aeed7102e5"
+
+      - name: Apply GsRoot package identity to Shizuku sources
+        working-directory: TimerRootAssistant
+        run: bash scripts/apply-shizuku-identity.sh
+
+      - name: Prepare pinned upstream ADB and starter sources
+        working-directory: TimerRootAssistant
+        run: bash scripts/prepare-adb-pairing.sh
+
+      - name: Compile native ADB and Shizuku starter
+        working-directory: TimerRootAssistant
+        run: gradle --no-daemon :adbpairing:externalNativeBuildDebug
+
+      - name: Build debug APK
+        working-directory: TimerRootAssistant
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK payloads and application identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='7' versionName='0.4.1-dev1'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'GsRoot'"
+          entries="$(unzip -Z1 "$APK")"
+          grep -Fxq "lib/arm64-v8a/libadb.so" <<< "$entries"
+          grep -Fxq "lib/arm64-v8a/libshizuku.so" <<< "$entries"
+          if grep -Eq '^lib/(armeabi-v7a|x86|x86_64)/' <<< "$entries"; then
+            echo "Unexpected native ABI payload found" >&2
+            exit 1
+          fi
+
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          unzip -p "$APK" lib/arm64-v8a/libshizuku.so > "$tmp/libshizuku.so"
+          unzip -p "$APK" lib/arm64-v8a/libadb.so > "$tmp/libadb.so"
+          readelf -h "$tmp/libshizuku.so" | grep -q 'Class:.*ELF64'
+          readelf -h "$tmp/libadb.so" | grep -q 'Class:.*ELF64'
+          readelf -l "$tmp/libshizuku.so" | grep -q '/system/bin/linker64'
+
+          found_pairing_class=false
+          found_starter_class=false
+          while IFS= read -r dex; do
+            dex_strings="$(unzip -p "$APK" "$dex" | strings)"
+            if grep -q "AdbPairingClient" <<< "$dex_strings"; then
+              found_pairing_class=true
+            fi
+            if grep -q "AdbServerStarter" <<< "$dex_strings"; then
+              found_starter_class=true
+            fi
+          done < <(grep -E '^classes([0-9]+)?\.dex$' <<< "$entries")
+          test "$found_pairing_class" = true
+          test "$found_starter_class" = true
+
+          echo "GsRoot APK verification passed."
+          sha256sum "$APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GsRoot-debug-apk
+          path: TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

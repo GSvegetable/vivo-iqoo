@@ -1,0 +1,56 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.gongshui.timerrootassistant"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "com.gongshui.timerrootassistant"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 7
+        versionName = "0.4.1-dev1"
+        ndk { abiFilters += "arm64-v8a" }
+    }
+    sourceSets.getByName("main").jniLibs.srcDir(
+        layout.buildDirectory.dir("generated/shizuku-jniLibs")
+    )
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        resources {
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+val copyShizukuStarter by tasks.registering(Copy::class) {
+    val starterOutput = layout.projectDirectory.file(
+        "../adbpairing/build/intermediates/cmake/debug/obj/arm64-v8a/libshizuku.so"
+    )
+    dependsOn(":adbpairing:externalNativeBuildDebug")
+    from(starterOutput)
+    into(layout.buildDirectory.dir("generated/shizuku-jniLibs/arm64-v8a"))
+    doFirst {
+        check(starterOutput.asFile.isFile) {
+            "Shizuku starter executable was not produced by the native build"
+        }
+    }
+}
+
+tasks.matching { it.name == "mergeDebugJniLibFolders" }.configureEach {
+    dependsOn(copyShizukuStarter)
+}
+
+dependencies {
+    implementation(project(":api"))
+    implementation(project(":provider"))
+    implementation(project(":server"))
+    implementation(project(":adbpairing"))
+}
