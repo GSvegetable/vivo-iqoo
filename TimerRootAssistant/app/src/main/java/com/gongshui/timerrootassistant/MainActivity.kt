@@ -326,25 +326,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Apple-inspired anchored glass menu: it grows from the hamburger
-                    // button instead of appearing as a stock platform dropdown.
-                    AnimatedVisibility(
-                        visible = menuExpanded,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 76.dp, end = 18.dp),
-                        enter = fadeIn(animationSpec = spring(stiffness = 420f)) +
-                            scaleIn(
-                                initialScale = 0.78f,
-                                transformOrigin = TransformOrigin(1f, 0f),
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
-                            ),
-                        exit = fadeOut() + scaleOut(
-                            targetScale = 0.88f,
-                            transformOrigin = TransformOrigin(1f, 0f),
-                            animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)
-                        )
-                    ) {
+                    // Apple-inspired anchored glass menu. Keep it in the screen content tree
+                    // so Haze samples the live backdrop rather than a platform popup.
+                    if (menuExpanded) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 76.dp, end = 18.dp)
+                        ) {
                         Box(
                             modifier = Modifier
                                 .width(276.dp)
@@ -386,6 +375,7 @@ class MainActivity : ComponentActivity() {
                                     onClick = { menuExpanded = false; onShare() }
                                 )
                             }
+                        }
                         }
                     }
                 }
