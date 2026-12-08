@@ -15,7 +15,7 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
     sourceSets.getByName("main").jniLibs.srcDir(
-        layout.buildDirectory.dir("generated/shizuku-jniLibs")
+        layout.buildDirectory.dir("generated/shizuku-jniLibs").get().asFile
     )
     packaging {
         jniLibs { useLegacyPackaging = true }
