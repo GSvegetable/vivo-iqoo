@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -57,12 +56,12 @@ class MainActivity : Activity() {
             textSize = 24f
         }
         val subtitle = TextView(this).apply {
-            text = "手动授权 · 权限核验 · 设备诊断 · 0.3.0"
+            text = "内置服务 · 手动授权 · 权限核验 · 设备诊断 · 0.4.0"
             textSize = 14f
             setPadding(0, 8, 0, 16)
         }
         val guide = TextView(this).apply {
-            text = "方案 B：只需手动完成 Shizuku 的启动与配对。返回本应用后，可以检查服务是否在线、是否已授权，以及服务实际运行于 UID 2000（ADB Shell）还是 UID 0（Root）。"
+            text = "内置服务架构：完成配对并由你明确启动后，可检查服务是否在线、是否已授权，以及服务实际运行于 UID 2000（ADB Shell）还是 UID 0（Root）。本应用不会自动提权或修改系统分区。"
             textSize = 14f
             setPadding(0, 0, 0, 12)
         }
@@ -70,16 +69,6 @@ class MainActivity : Activity() {
             textSize = 15f
             setPadding(0, 8, 0, 12)
             text = "Shizuku：尚未检测"
-        }
-        val installShizuku = Button(this).apply {
-            text = "打开 Shizuku 官方下载页"
-            setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))
-            }
-        }
-        val openShizuku = Button(this).apply {
-            text = "打开 Shizuku"
-            setOnClickListener { launchShizuku() }
         }
         val openWirelessSettings = Button(this).apply {
             text = "打开无线调试设置"
@@ -116,8 +105,6 @@ class MainActivity : Activity() {
         root.addView(subtitle)
         root.addView(guide)
         root.addView(shizukuStatus)
-        root.addView(installShizuku)
-        root.addView(openShizuku)
         root.addView(openWirelessSettings)
         root.addView(refresh)
         root.addView(grant)
@@ -151,13 +138,8 @@ class MainActivity : Activity() {
     }
 
     private fun refreshShizukuStatus() {
-        val installed = isShizukuInstalled()
-        if (!installed) {
-            shizukuStatus.text = "Shizuku：未安装。请先从官方渠道安装 Shizuku。"
-            return
-        }
         if (!Shizuku.pingBinder()) {
-            shizukuStatus.text = "Shizuku：已安装，但服务未启动或连接不可用。请在 Shizuku 中按系统提示完成配对并启动服务。"
+            shizukuStatus.text = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
             return
         }
 
@@ -174,25 +156,7 @@ class MainActivity : Activity() {
             }
             shizukuStatus.text = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
         } catch (e: Exception) {
-            shizukuStatus.text = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请重新打开 Shizuku 后再检测。"
-        }
-    }
-
-    private fun isShizukuInstalled(): Boolean {
-        return try {
-            packageManager.getPackageInfo("moe.shizuku.privileged.api", 0)
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun launchShizuku() {
-        val intent = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
-        if (intent != null) {
-            startActivity(intent)
-        } else {
-            showMessage("尚未安装 Shizuku", "请先通过 Shizuku 官方下载页安装。TimerRoot Assistant 不会替你下载或静默安装其他 APK。")
+            shizukuStatus.text = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
         }
     }
 
@@ -214,14 +178,14 @@ class MainActivity : Activity() {
 
     private fun requestShizukuPermission() {
         if (!Shizuku.pingBinder()) {
-            showMessage("Shizuku 尚未连接", "请先在 Shizuku 中完成无线调试配对并启动服务，然后返回本应用。")
+            showMessage("Shizuku 尚未连接", "请先完成本应用的无线调试配对与服务启动，然后返回此处。")
             return
         }
         try {
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 showMessage("已获得授权", "TimerRoot Assistant 已获得 Shizuku 授权。接下来只读取服务 UID，不会自动执行系统修改命令。")
             } else if (Shizuku.shouldShowRequestPermissionRationale()) {
-                showMessage("需要重新授权", "你此前拒绝了授权请求。请在 Shizuku 管理界面检查 TimerRoot Assistant 的授权状态。")
+                showMessage("需要重新授权", "你此前拒绝了授权请求。再次请求时会由 TimerRoot Assistant 显示确认界面。")
             } else {
                 Shizuku.requestPermission(permissionRequestCode)
             }
@@ -241,7 +205,7 @@ class MainActivity : Activity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("TimerRoot Assistant 0.3.0")
+        appendReportLine("TimerRoot Assistant 0.4.0-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
