@@ -1,21 +1,21 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.gongshui.timerrootassistant"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.gongshui.timerrootassistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.1-dev1"
+        versionCode = 10
+        versionName = "0.4.4-dev1"
         ndk { abiFilters += "arm64-v8a" }
     }
     sourceSets.getByName("main").jniLibs.srcDir(
-        layout.buildDirectory.dir("generated/shizuku-jniLibs")
+        layout.buildDirectory.dir("generated/shizuku-jniLibs").get().asFile
     )
     packaging {
         jniLibs { useLegacyPackaging = true }
@@ -23,11 +23,17 @@ android {
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         }
     }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 
 val copyShizukuStarter by tasks.registering(Copy::class) {
@@ -49,6 +55,14 @@ tasks.matching { it.name == "mergeDebugJniLibFolders" }.configureEach {
 }
 
 dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2025.10.01")
+    implementation(composeBom)
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-glass:2.2.0")
     implementation(project(":api"))
     implementation(project(":provider"))
     implementation(project(":server"))

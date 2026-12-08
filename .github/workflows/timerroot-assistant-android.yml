@@ -44,12 +44,18 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+        run: |
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+          # AGP resolves compileSdk 37 via the canonical android-37 directory.
+          # The SDK repository currently publishes API 37.0 under android-37.0.
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
 
-      - name: Set up Gradle 8.14
+      - name: Set up Gradle 9.9.3
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14"
+          gradle-version: "9.9.3"
 
       - name: Verify pinned upstream revisions
         working-directory: TimerRootAssistant
@@ -67,6 +73,51 @@ jobs:
         working-directory: TimerRootAssistant
         run: bash scripts/prepare-adb-pairing.sh
 
+      - name: Adapt pinned Shizuku API build for Gradle 9
+        working-directory: TimerRootAssistant
+        shell: bash
+        run: |
+          set -euo pipefail
+          api_build="../third_party/Shizuku/api/demo-hidden-api-stub/build.gradle"
+          python3 - "$api_build" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          old = 'sourceCompatibility = "11"\ntargetCompatibility = "11"'
+          new = '''java {
+              sourceCompatibility = JavaVersion.VERSION_11
+              targetCompatibility = JavaVersion.VERSION_11
+          }'''
+          if old in source:
+              path.write_text(source.replace(old, new, 1))
+          elif new not in source:
+              raise SystemExit("Unexpected pinned Shizuku API build.gradle; refusing an unsafe patch")
+          PY
+
+      - name: Adapt pinned Shizuku server for AGP 9 built-in Kotlin
+        working-directory: TimerRootAssistant
+        shell: bash
+        run: |
+          set -euo pipefail
+          server_build="../third_party/Shizuku/server/build.gradle"
+          python3 - "$server_build" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          lines = path.read_text().splitlines(keepends=True)
+          target = "id 'org.jetbrains.kotlin.android'"
+          matches = [i for i, line in enumerate(lines) if line.strip() == target]
+          if len(matches) == 1:
+              del lines[matches[0]]
+              path.write_text("".join(lines))
+          elif len(matches) == 0:
+              pass
+          else:
+              raise SystemExit("Multiple Kotlin Android plugin declarations; refusing an unsafe patch")
+          PY
+
       - name: Compile native ADB and Shizuku starter
         working-directory: TimerRootAssistant
         run: gradle --no-daemon :adbpairing:externalNativeBuildDebug
@@ -81,7 +132,7 @@ jobs:
           set -euo pipefail
           APK="TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='7' versionName='0.4.1-dev1'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='10' versionName='0.4.4-dev1'"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'GsRoot'"
           entries="$(unzip -Z1 "$APK")"
           grep -Fxq "lib/arm64-v8a/libadb.so" <<< "$entries"

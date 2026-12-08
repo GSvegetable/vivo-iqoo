@@ -1,9 +1,10 @@
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
     plugins {
-        id("com.android.application") version "8.10.1"
-        id("com.android.library") version "8.10.1"
-        id("org.jetbrains.kotlin.android") version "2.1.21"
+        id("com.android.application") version "9.5.3"
+        id("com.android.library") version "9.5.3"
+        id("org.jetbrains.kotlin.android") version "2.4.21"
+        id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
         id("dev.rikka.tools.refine") version "4.4.0"
     }
 }
@@ -35,4 +36,4 @@ project(":shared").projectDir = file("../third_party/Shizuku/api/shared")
 project(":api").projectDir = file("../third_party/Shizuku/api/api")
 project(":provider").projectDir = file("../third_party/Shizuku/api/provider")
 project(":server-shared").projectDir = file("../third_party/Shizuku/api/server-shared")
-project(":hidden-api-stub").projectDir = file("../third_party/Shizuku/api/hidden-api-stub")
+project(":hidden-api-stub").projectDir = file("../third_party/Shizuku/api/demo-hidden-api-stub")

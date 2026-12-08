@@ -1,6 +1,6 @@
 package com.gongshui.timerrootassistant
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,15 +9,49 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.gongshui.timerrootassistant.adb.AdbInvalidPairingCodeException
 import com.gongshui.timerrootassistant.adb.AdbKey
 import com.gongshui.timerrootassistant.adb.AdbPairingClient
 import com.gongshui.timerrootassistant.adb.AdbServerStarter
 import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.OpticalSizeValue
+import dev.chrisbanes.haze.glass.hazeGlass
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -27,9 +61,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity() {
-    private lateinit var output: TextView
-    private lateinit var shizukuStatus: TextView
+class MainActivity : ComponentActivity() {
+    private var reportText by mutableStateOf("尚未检测。")
+    private var shizukuStatus by mutableStateOf("Shizuku：尚未检测")
     private val report = StringBuilder()
     private val permissionRequestCode = 1001
     private val pairingExecutor = Executors.newSingleThreadExecutor()
@@ -58,88 +92,290 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 24)
+        setContent {
+            val dark = isSystemInDarkTheme()
+            val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+            } else {
+                if (dark) darkColorScheme() else lightColorScheme()
+            }
+            MaterialTheme(colorScheme = colors) {
+                GsRootScreen(
+                    status = shizukuStatus,
+                    report = reportText,
+                    onOpenWireless = { openWirelessDebuggingSettings() },
+                    onPair = { showAdbPairingDialog() },
+                    onStart = { showServerStartDialog() },
+                    onRefresh = { refreshShizukuStatus() },
+                    onGrant = { requestShizukuPermission() },
+                    onDiagnostics = { runDiagnostics() },
+                    onRootCheck = { confirmRootCheck() },
+                    onShare = { shareReport() }
+                )
+            }
         }
-        val title = TextView(this).apply {
-            text = "GsRoot"
-            textSize = 24f
-        }
-        val subtitle = TextView(this).apply {
-            text = "内置 ADB 配对 · 一键启动 Shizuku · 0.4.1-dev1"
-            textSize = 14f
-            setPadding(0, 8, 0, 16)
-        }
-        val guide = TextView(this).apply {
-            text = "当前版本支持在本应用内完成无线调试配对，并通过用户确认的 ADB Shell（UID 2000）启动内置 Shizuku Server。不会自动提权，不会执行用户自定义命令，也不会写入系统分区或修改启动设置。"
-            textSize = 14f
-            setPadding(0, 0, 0, 12)
-        }
-        shizukuStatus = TextView(this).apply {
-            textSize = 15f
-            setPadding(0, 8, 0, 12)
-            text = "Shizuku：尚未检测"
-        }
-        val openWirelessSettings = Button(this).apply {
-            text = "打开无线调试设置"
-            setOnClickListener { openWirelessDebuggingSettings() }
-        }
-        val pair = Button(this).apply {
-            text = "在本应用内配对无线调试"
-            setOnClickListener { showAdbPairingDialog() }
-        }
-        val startServer = Button(this).apply {
-            text = "启动内置 Shizuku 服务"
-            setOnClickListener { showServerStartDialog() }
-        }
-        val refresh = Button(this).apply {
-            text = "检测 Shizuku 连接"
-            setOnClickListener { refreshShizukuStatus() }
-        }
-        val grant = Button(this).apply {
-            text = "请求本应用的 Shizuku 授权"
-            setOnClickListener { requestShizukuPermission() }
-        }
-        val scan = Button(this).apply {
-            text = "检测设备信息"
-            setOnClickListener { runDiagnostics() }
-        }
-        val verify = Button(this).apply {
-            text = "检查现有 Root 通道"
-            setOnClickListener { confirmRootCheck() }
-        }
-        val export = Button(this).apply {
-            text = "分享诊断报告"
-            setOnClickListener { shareReport() }
-        }
-        output = TextView(this).apply {
-            textSize = 13f
-            setTextIsSelectable(true)
-            text = "尚未检测。"
-        }
-        val scroll = ScrollView(this).apply { addView(output) }
-
-        root.addView(title)
-        root.addView(subtitle)
-        root.addView(guide)
-        root.addView(shizukuStatus)
-        root.addView(openWirelessSettings)
-        root.addView(pair)
-        root.addView(startServer)
-        root.addView(refresh)
-        root.addView(grant)
-        root.addView(scan)
-        root.addView(verify)
-        root.addView(export)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
-
         Shizuku.addBinderReceivedListener(binderReceivedListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
         Shizuku.addRequestPermissionResultListener(permissionResultListener)
         refreshShizukuStatus()
+    }
+
+    @Composable
+    private fun GsRootScreen(
+        status: String,
+        report: String,
+        onOpenWireless: () -> Unit,
+        onPair: () -> Unit,
+        onStart: () -> Unit,
+        onRefresh: () -> Unit,
+        onGrant: () -> Unit,
+        onDiagnostics: () -> Unit,
+        onRootCheck: () -> Unit,
+        onShare: () -> Unit
+    ) {
+        val hazeState = rememberHazeState()
+        // Tuned toward clear optical glass: less frosting and rim glare,
+        // stronger edge lensing and visible spectral separation.
+        val capsuleGlassStyle = remember {
+            GlassStyle.clear.then {
+                shape(RoundedCornerShape(percent = 50))
+                optics(
+                    GlassOptics.clear.copy(
+                        blurRadius = OpticalSizeValue.Fixed(2.dp),
+                        refractionStrength = 1f,
+                        refractionDisplacement = 68.dp
+                    )
+                )
+                specularIntensity(0.24f)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0.27f, 0.72.dp, 0.24f)
+                chromaticAberrationStrength(0.25f)
+                chromaMultiplier(1.12f)
+            }
+        }
+        val menuGlassStyle = remember {
+            GlassStyle.clear.then {
+                shape(RoundedCornerShape(28.dp))
+                optics(
+                    GlassOptics.clear.copy(
+                        blurRadius = OpticalSizeValue.Fixed(3.dp),
+                        refractionStrength = 0.95f,
+                        refractionDisplacement = 58.dp
+                    )
+                )
+                specularIntensity(0.22f)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0.26f, 0.70.dp, 0.22f)
+                chromaticAberrationStrength(0.23f)
+                chromaMultiplier(1.10f)
+            }
+        }
+        var menuExpanded by remember { mutableStateOf(false) }
+        val dark = isSystemInDarkTheme()
+        val base = MaterialTheme.colorScheme.background
+        val accent = MaterialTheme.colorScheme.primary
+
+        Box(Modifier.fillMaxSize()) {
+            // The page itself is the backdrop source. The floating controls above it
+            // sample this live layer instead of using a static translucent fill.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState)
+                    .background(
+                        Brush.linearGradient(
+                            if (dark) listOf(
+                                Color(0xFF10151F),
+                                Color(0xFF172333),
+                                base
+                            ) else listOf(
+                                Color(0xFFEAF2FF),
+                                Color(0xFFF6F8FC),
+                                base
+                            )
+                        )
+                    )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Scrollable content begins beneath the floating glass, then moves
+                    // behind it as the user scrolls so the glass can refract real text.
+                    Spacer(Modifier.height(88.dp))
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("服务状态", style = MaterialTheme.typography.titleMedium)
+                            Text(status, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                                Text("刷新连接状态")
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Shizuku 服务", style = MaterialTheme.typography.titleMedium)
+                        Text("先开启系统无线调试，再在应用内完成配对和启动。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = onOpenWireless, modifier = Modifier.fillMaxWidth()) {
+                            Text("打开无线调试设置")
+                        }
+                        OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+                            Text("配对无线调试")
+                        }
+                        OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+                            Text("启动内置 Shizuku 服务")
+                        }
+                        OutlinedButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
+                            Text("申请 GsRoot 授权")
+                        }
+                    }
+
+                    HorizontalDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("设备与权限检查", style = MaterialTheme.typography.titleMedium)
+                        Text("以下检查以读取信息为主，不会自动修改系统。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth()) {
+                            Text("检测设备信息")
+                        }
+                        OutlinedButton(onClick = onRootCheck, modifier = Modifier.fillMaxWidth()) {
+                            Text("检查现有 Root 通道")
+                        }
+                    }
+
+                    HorizontalDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("诊断报告", style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = onShare) { Text("分享") }
+                        }
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            SelectionContainer {
+                                Text(report, modifier = Modifier.padding(14.dp),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    Text("GsRoot 0.4.4-dev1 · Shizuku 身份以实际检测结果为准",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .hazeGlass(
+                            input = HazeInput.Sources(hazeState),
+                            style = capsuleGlassStyle,
+                            performanceMode = HazePerformanceMode.Quality
+                        ),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        "GsRoot",
+                        modifier = Modifier.padding(start = 22.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Box(modifier = Modifier.size(50.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
+                            )
+                            .clickable { menuExpanded = !menuExpanded },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(Modifier.size(22.dp)) {
+                            val stroke = 1.9.dp.toPx()
+                            val left = size.width * 0.12f
+                            val right = size.width * 0.88f
+                            for (line in 0..2) {
+                                val y = size.height * (0.22f + line * 0.28f)
+                                drawLine(
+                                    color = if (dark) Color.White else Color(0xFF202631),
+                                    start = Offset(left, y),
+                                    end = Offset(right, y),
+                                    strokeWidth = stroke,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+
+                }
+            }
+
+            // Keep the anchored glass menu as a sibling of the toolbar Row.
+            // This avoids resolving the RowScope AnimatedVisibility overload
+            // from inside the nested Box while preserving the live Haze backdrop.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 66.dp, end = 18.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = menuExpanded,
+                    enter = fadeIn() + scaleIn(
+                        initialScale = 0.86f,
+                        transformOrigin = TransformOrigin(0.92f, 0f),
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
+                    ),
+                    exit = fadeOut() + scaleOut(
+                        targetScale = 0.94f,
+                        transformOrigin = TransformOrigin(0.92f, 0f)
+                    )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(276.dp)
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            DropdownMenuItem(text = { Text("打开无线调试") }, onClick = { menuExpanded = false; onOpenWireless() })
+                            DropdownMenuItem(text = { Text("配对无线调试") }, onClick = { menuExpanded = false; onPair() })
+                            DropdownMenuItem(text = { Text("启动 Shizuku 服务") }, onClick = { menuExpanded = false; onStart() })
+                            HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
+                            DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
+                            DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
+                            DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
+                        }
+                    }
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -157,12 +393,12 @@ class MainActivity : Activity() {
 
     private fun appendReportLine(line: String) {
         report.append(line).append('\n')
-        output.text = report.toString()
+        reportText = report.toString()
     }
 
     private fun refreshShizukuStatus() {
         if (!Shizuku.pingBinder()) {
-            shizukuStatus.text = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
+            shizukuStatus = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
             return
         }
 
@@ -177,9 +413,9 @@ class MainActivity : Activity() {
                     else -> "UID $uid（其他身份）"
                 }
             }
-            shizukuStatus.text = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
+            shizukuStatus = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
         } catch (e: Exception) {
-            shizukuStatus.text = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
+            shizukuStatus = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
         }
     }
 
@@ -412,7 +648,7 @@ class MainActivity : Activity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.4.1-dev1")
+        appendReportLine("GsRoot 0.4.4-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
@@ -430,7 +666,7 @@ class MainActivity : Activity() {
         appendReportLine("内核版本：${readProperty("os.version")}")
         appendReportLine("")
         appendReportLine("[Shizuku]")
-        appendReportLine(shizukuStatus.text.toString())
+        appendReportLine(shizukuStatus)
         appendReportLine("注意：UID 2000 是 ADB Shell，不是 Root；UID 0 也不自动证明完整 capability 或重启持久化。")
         appendReportLine("")
         appendReportLine("[适配提示]")

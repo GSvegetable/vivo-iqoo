@@ -1,10 +1,10 @@
-# TimerRoot Assistant 0.4.0-dev3
+# GsRoot 0.4.4-dev1
 
-Development preview of the single-APK Shizuku integration.
+Development preview of GsRoot with the Shizuku service bundled into one APK.
 
 Implemented:
-- Shizuku Server, Starter, API and Provider sources are bundled in the TimerRoot APK.
-- Shizuku package and permission identity is adapted to the TimerRoot application ID.
+- Shizuku Server, Starter, API and Provider sources are bundled in the GsRoot APK.
+- Shizuku package and permission identity is adapted to the GsRoot application ID.
 - The app owns the Shizuku permission confirmation UI.
 - Wireless debugging pairing uses the pinned upstream ADB pairing client and native SPAKE2/BoringSSL implementation.
 - Pairing accepts a six-digit code and port, connects only to 127.0.0.1, uses 10-second socket timeouts, and stores the encrypted ADB key in app-private storage protected by Android Keystore.
