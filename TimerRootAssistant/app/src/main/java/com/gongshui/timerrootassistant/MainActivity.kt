@@ -1,6 +1,7 @@
 package com.gongshui.timerrootassistant
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
@@ -38,7 +39,7 @@ class MainActivity : Activity() {
         }
         val verify = Button(this).apply {
             text = "检查 Root 状态"
-            setOnClickListener { checkRootStatus() }
+            setOnClickListener { confirmRootCheck() }
         }
         val export = Button(this).apply {
             text = "分享诊断报告"
@@ -61,7 +62,7 @@ class MainActivity : Activity() {
     }
 
     private fun append(line: String) {
-        report.append(line).append('\n')
+        report.append(line).append('\\n')
         output.text = report.toString()
     }
 
@@ -91,6 +92,19 @@ class MainActivity : Activity() {
         append(if (target) "设备标识中发现目标型号线索；仍需核对完整构建指纹与内核版本。"
                else "当前公开设备标识未直接匹配目标型号；不能据此判断是否兼容。")
         append("本检测只读取系统公开属性，不执行提权或修改系统。")
+    }
+
+    private fun confirmRootCheck() {
+        AlertDialog.Builder(this)
+            .setTitle("检查现有 Root 状态")
+            .setMessage(
+                "接下来只会尝试运行只读命令「su -c id」，确认当前是否已有 UID 0 通道。\n\n" +
+                "这不会尝试获取 Root、修改系统文件、刷写分区或更改启动设置。" +
+                "如果设备上的 Root 管理器弹出授权请求，请由你自行决定是否允许；拒绝也不会影响设备。"
+            )
+            .setNegativeButton("取消", null)
+            .setPositiveButton("继续检查") { _, _ -> checkRootStatus() }
+            .show()
     }
 
     private fun checkRootStatus() {
