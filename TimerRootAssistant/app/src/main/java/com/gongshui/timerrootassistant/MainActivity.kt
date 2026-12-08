@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
     private val pairingInProgress = AtomicBoolean(false)
     private val rootController by lazy { RootController(this) }
     private var showRootTerminal by mutableStateOf(false)
-    private var adbPort by mutableStateOf(loadAdbPort())
+    private var adbPort by mutableStateOf<Int?>(null)
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         runOnUiThread { refreshShizukuStatus() }
@@ -97,6 +97,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Activity Context is not attached during property initialization.
+        // Load preferences only after super.onCreate() to avoid launch-time crash.
+        adbPort = loadAdbPort()
         setContent {
             val dark = isSystemInDarkTheme()
             val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -317,7 +320,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Text("GsRoot 0.4.4-dev1 · Shizuku 身份以实际检测结果为准",
+                    Text("GsRoot 0.5.0-dev2 · Shizuku 身份以实际检测结果为准",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -705,7 +708,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.4.4-dev1")
+        appendReportLine("GsRoot 0.5.0-dev2")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
