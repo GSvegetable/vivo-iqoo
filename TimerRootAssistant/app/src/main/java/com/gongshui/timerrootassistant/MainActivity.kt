@@ -93,6 +93,7 @@ class MainActivity : Activity() {
         refreshShizukuStatus()
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun GsRootScreen(
         status: String,
