@@ -95,3 +95,31 @@ The application build baseline has now been updated on the integration branch:
 CI run: https://github.com/GSvegetable/vivo-iqoo/actions/runs/48061537767
 
 This commit only prepares the build environment. It does not bundle Shizuku, and the CI result must be checked before this baseline is treated as verified.
+
+
+### Verified build and upstream identity blockers (2026-12-08)
+
+The toolchain-only integration branch build completed successfully:
+- Workflow run: https://github.com/GSvegetable/vivo-iqoo/actions/runs/48061698196
+- Artifact ID: 16167839560
+- Artifact digest reported by GitHub: `sha256:f0dd1696beeffe5600ed7d3fe2886822c5424a3bfda056d762587fb9b17d2f17`
+- Downloaded APK SHA-256: `f1b81c8974fda400732971dd2d2cdc2ea44b43813decd5fdbbccc7e9baa8edfc`
+- This is a build verification APK only. It is not a bundled-Shizuku build and has not been installed or tested on a physical device.
+
+Additional inspection of the pinned upstream source found hard-coded manager identity dependencies that prevent a naive module copy:
+- `server/.../ServerConstants.java` hard-codes `moe.shizuku.privileged.api` as `MANAGER_APPLICATION_ID` and `moe.shizuku.manager.permission.API_V23` as the client permission.
+- `server/.../ShizukuService.java` resolves the manager application info and exits when that manager package is absent. It also routes manager binder delivery separately.
+- `server/.../BinderSender.java` checks the official manager and client permission names.
+- `starter/.../ServiceStarter.java` sends the server Binder to the official manager's fixed ContentProvider authority and package.
+- `manager/src/main/jni/starter.cpp` uses the official manager package name when resolving the APK path if no explicit path is passed.
+- The upstream `:server` and `:starter` modules are Android library modules, but their transitive dependencies include hidden-API compatibility, server-shared, provider/AIDL, common/shared, rish and native libraries.
+- The manager's wireless ADB pairing is not a self-contained Kotlin file: it depends on the ADB protocol client, key storage, Conscrypt, native SPAKE2/BoringSSL and the `libadb.so` JNI implementation.
+
+Consequences for the port:
+1. Give the bundled server a TimerRoot-owned manager identity and permission namespace; do not reuse the upstream manager application ID or protected permission names.
+2. Implement the matching in-app Binder receiver/provider contract and update the starter/server handoff consistently.
+3. Keep ADB pairing explicitly user-initiated, validate pairing input and connection state, and never execute an arbitrary command field.
+4. Preserve upstream Apache-2.0 license and notices, and do not use Shizuku branding as the TimerRoot app identity.
+5. Build and test each isolated module before enabling any launch action in the UI.
+
+No privileged startup, server launch, native ADB code, exploit code, or system-writing operation has been added by this toolchain verification commit.
