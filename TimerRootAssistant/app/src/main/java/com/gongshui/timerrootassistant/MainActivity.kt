@@ -37,12 +37,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.hazeGlass
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -124,7 +124,13 @@ class MainActivity : ComponentActivity() {
         onRootCheck: () -> Unit,
         onShare: () -> Unit
     ) {
-        val backdrop = rememberLayerBackdrop()
+        val hazeState = rememberHazeState()
+        val capsuleGlassStyle = remember {
+            GlassStyle.clear.then { shape(RoundedCornerShape(percent = 50)) }
+        }
+        val menuGlassStyle = remember {
+            GlassStyle.clear.then { shape(CircleShape) }
+        }
         var menuExpanded by remember { mutableStateOf(false) }
         val dark = isSystemInDarkTheme()
         val base = MaterialTheme.colorScheme.background
@@ -136,7 +142,7 @@ class MainActivity : ComponentActivity() {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .layerBackdrop(backdrop)
+                    .hazeSource(hazeState)
                     .background(
                         Brush.linearGradient(
                             if (dark) listOf(
@@ -234,20 +240,10 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .drawBackdrop(
-                            backdrop = backdrop,
-                            shape = { RoundedCornerShape(percent = 50) },
-                            effects = {
-                                vibrancy()
-                                blur(1f.dp.toPx())
-                                lens(20f.dp.toPx(), 34f.dp.toPx(), chromaticAberration = true)
-                            },
-                            onDrawSurface = {
-                                drawRect(
-                                    if (dark) Color.White.copy(alpha = 0.055f)
-                                    else Color.White.copy(alpha = 0.075f)
-                                )
-                            }
+                        .hazeGlass(
+                            input = HazeInput.Sources(hazeState),
+                            style = capsuleGlassStyle,
+                            performanceMode = HazePerformanceMode.Quality
                         ),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -264,20 +260,10 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .drawBackdrop(
-                                backdrop = backdrop,
-                                shape = { CircleShape },
-                                effects = {
-                                    vibrancy()
-                                    blur(1f.dp.toPx())
-                                    lens(18f.dp.toPx(), 30f.dp.toPx(), chromaticAberration = true)
-                                },
-                                onDrawSurface = {
-                                    drawRect(
-                                        if (dark) Color.White.copy(alpha = 0.065f)
-                                        else Color.White.copy(alpha = 0.085f)
-                                    )
-                                }
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
                             )
                             .clickable { menuExpanded = true },
                         contentAlignment = Alignment.Center
