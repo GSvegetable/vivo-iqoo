@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.GsRoot" parent="@style/Theme.GsRoot">
+    <style name="Theme.GsRoot" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowSplashScreenBackground">@android:color/black</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/black</item>
         <item name="android:windowSplashScreenAnimationDuration">180</item>
