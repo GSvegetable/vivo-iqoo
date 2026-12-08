@@ -17,16 +17,33 @@ import com.gongshui.timerrootassistant.adb.AdbPairingClient
 import com.gongshui.timerrootassistant.adb.AdbServerStarter
 import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.selection.SelectionContainer
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,7 +112,6 @@ class MainActivity : ComponentActivity() {
         refreshShizukuStatus()
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun GsRootScreen(
         status: String,
@@ -109,85 +125,211 @@ class MainActivity : ComponentActivity() {
         onRootCheck: () -> Unit,
         onShare: () -> Unit
     ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text("GsRoot", fontWeight = FontWeight.SemiBold)
-                            Text("Android 系统工具", style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                )
-            }
-        ) { padding ->
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+        val backdrop = rememberLayerBackdrop()
+        var menuExpanded by remember { mutableStateOf(false) }
+        val dark = isSystemInDarkTheme()
+        val base = MaterialTheme.colorScheme.background
+        val accent = MaterialTheme.colorScheme.primary
+
+        Box(Modifier.fillMaxSize()) {
+            // The page itself is the backdrop source. The floating controls above it
+            // sample this live layer instead of using a static translucent fill.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            if (dark) listOf(
+                                Color(0xFF10151F),
+                                Color(0xFF172333),
+                                base
+                            ) else listOf(
+                                Color(0xFFEAF2FF),
+                                Color(0xFFF6F8FC),
+                                base
+                            )
+                        )
+                    )
+                    .layerBackdrop(backdrop)
             ) {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("服务状态", style = MaterialTheme.typography.titleMedium)
-                        Text(status, style = MaterialTheme.typography.bodyMedium,
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 100.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("服务状态", style = MaterialTheme.typography.titleMedium)
+                            Text(status, style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                                Text("刷新连接状态")
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Shizuku 服务", style = MaterialTheme.typography.titleMedium)
+                        Text("先开启系统无线调试，再在应用内完成配对和启动。",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-                            Text("刷新连接状态")
+                        Button(onClick = onOpenWireless, modifier = Modifier.fillMaxWidth()) {
+                            Text("打开无线调试设置")
+                        }
+                        OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+                            Text("配对无线调试")
+                        }
+                        OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+                            Text("启动内置 Shizuku 服务")
+                        }
+                        OutlinedButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
+                            Text("申请 GsRoot 授权")
                         }
                     }
-                }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Shizuku 服务", style = MaterialTheme.typography.titleMedium)
-                    Text("先开启系统无线调试，再在应用内完成配对和启动。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = onOpenWireless, modifier = Modifier.fillMaxWidth()) {
-                        Text("打开无线调试设置")
-                    }
-                    OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
-                        Text("配对无线调试")
-                    }
-                    OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-                        Text("启动内置 Shizuku 服务")
-                    }
-                    OutlinedButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
-                        Text("申请 GsRoot 授权")
-                    }
-                }
-
-                HorizontalDivider()
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("设备与权限检查", style = MaterialTheme.typography.titleMedium)
-                    Text("以下检查以读取信息为主，不会自动修改系统。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth()) {
-                        Text("检测设备信息")
-                    }
-                    OutlinedButton(onClick = onRootCheck, modifier = Modifier.fillMaxWidth()) {
-                        Text("检查现有 Root 通道")
-                    }
-                }
-
-                HorizontalDivider()
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("诊断报告", style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = onShare) { Text("分享") }
-                    }
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        SelectionContainer {
-                            Text(report, modifier = Modifier.padding(14.dp),
-                                style = MaterialTheme.typography.bodySmall)
+                    HorizontalDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("设备与权限检查", style = MaterialTheme.typography.titleMedium)
+                        Text("以下检查以读取信息为主，不会自动修改系统。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth()) {
+                            Text("检测设备信息")
+                        }
+                        OutlinedButton(onClick = onRootCheck, modifier = Modifier.fillMaxWidth()) {
+                            Text("检查现有 Root 通道")
                         }
                     }
+
+                    HorizontalDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("诊断报告", style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = onShare) { Text("分享") }
+                        }
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            SelectionContainer {
+                                Text(report, modifier = Modifier.padding(14.dp),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    Text("GsRoot 0.4.3-dev1 · Shizuku 身份以实际检测结果为准",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("GsRoot 0.4.2-dev1 · Shizuku 身份以实际检测结果为准",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp)
+                        .drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { RoundedCornerShape(percent = 50) },
+                            effects = {
+                                vibrancy()
+                                blur(3f.dp.toPx())
+                                lens(14f.dp.toPx(), 28f.dp.toPx())
+                            },
+                            onDrawSurface = {
+                                drawRect(
+                                    if (dark) Color.White.copy(alpha = 0.10f)
+                                    else Color.White.copy(alpha = 0.28f)
+                                )
+                            }
+                        ),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        "Gsboot",
+                        modifier = Modifier.padding(start = 22.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Box(modifier = Modifier.size(56.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { CircleShape },
+                                effects = {
+                                    vibrancy()
+                                    blur(3f.dp.toPx())
+                                    lens(12f.dp.toPx(), 24f.dp.toPx())
+                                },
+                                onDrawSurface = {
+                                    drawRect(
+                                        if (dark) Color.White.copy(alpha = 0.12f)
+                                        else Color.White.copy(alpha = 0.32f)
+                                    )
+                                }
+                            )
+                            .clickable { menuExpanded = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(Modifier.size(22.dp)) {
+                            val stroke = 1.9.dp.toPx()
+                            val left = size.width * 0.12f
+                            val right = size.width * 0.88f
+                            for (line in 0..2) {
+                                val y = size.height * (0.22f + line * 0.28f)
+                                drawLine(
+                                    color = if (dark) Color.White else Color(0xFF202631),
+                                    start = Offset(left, y),
+                                    end = Offset(right, y),
+                                    strokeWidth = stroke,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("打开无线调试") },
+                            onClick = { menuExpanded = false; onOpenWireless() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("配对无线调试") },
+                            onClick = { menuExpanded = false; onPair() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("启动 Shizuku 服务") },
+                            onClick = { menuExpanded = false; onStart() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("检测设备信息") },
+                            onClick = { menuExpanded = false; onDiagnostics() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("检查 Root 通道") },
+                            onClick = { menuExpanded = false; onRootCheck() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("分享诊断报告") },
+                            onClick = { menuExpanded = false; onShare() }
+                        )
+                    }
+                }
             }
         }
     }
