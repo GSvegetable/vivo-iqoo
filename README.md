@@ -25,7 +25,15 @@
 
 任何后续版本都必须通过真实设备验证和独立证据复核后，才能改变这一状态。
 
-## 最新版本同步\n\n- 配套只读来源：[`GSvegetable/TimerRoot-vivo`](https://github.com/GSvegetable/TimerRoot-vivo)\n- 本次同步基线：来源仓库 `main` HEAD `f0b1ad9d44aa03d5a862c396450b3d85021380a4`\n- 最新开发版本：V26（2026-12-08）；V26 的修订目标是改善日志完整性、进程握手与失败诊断，尚无本次可见的真机成功证据。\n- 已报告的设备验证回退点：V19.1（临时 UID 0 shell）；完整证据包仍待归档。\n- 版本时间线、状态边界与资料冲突见 [`docs/12-timerroot-v12-v26-sync.md`](docs/12-timerroot-v12-v26-sync.md)。\n\n## 2. 研究目标与范围
+## 最新版本同步
+
+- 配套只读来源：[`GSvegetable/TimerRoot-vivo`](https://github.com/GSvegetable/TimerRoot-vivo)
+- 本次同步基线：来源仓库 `main` HEAD `f0b1ad9d44aa03d5a862c396450b3d85021380a4`
+- 最新开发版本：V26（2026-12-08）；V26 的修订目标是改善日志完整性、进程握手与失败诊断，尚无本次可见的真机成功证据。
+- 已报告的设备验证回退点：V19.1（临时 UID 0 shell）；完整证据包仍待归档。
+- 版本时间线、状态边界与资料冲突见 [`docs/12-timerroot-v12-v26-sync.md`](docs/12-timerroot-v12-v26-sync.md)。
+
+## 2. 研究目标与范围
 
 ### 2.1 主要目标
 
@@ -41,8 +49,8 @@
 以下事项均不能视为已完成：
 
 - 目标设备稳定取得 Root。
-- 目标设备获得可交互、可持续使用的 Root shell。
-- KernelSU、KernelSU-Next、SukiSU 或其他管理器成功加载并正常工作。
+- 完整 capability 的 Root shell（超出 V19.1 来源仓库报告的基础临时 UID 0 shell）。
+- KernelSU、KernelSU-Next、SukiSU 或其他管理器成功加载并正常工作（V19.1 的基础 shell 不代表管理器集成完成）。
 - 设备重启后仍保留 Root。
 - 形成可复现构建、可重复测试和可公开发布的正式版本。
 - 对所有历史二进制完成来源确认和安全审计。
@@ -156,7 +164,11 @@
 
 **版本编号必须以实际源码、提交 SHA、二进制 SHA-256 和测试记录为准。不得仅根据时间顺序推断版本关系。**
 
-### 4.8 V12–V26：配套仓库版本线\n\nV12–V26 的开发记录位于独立的只读分发/开发仓库。V19.1 被来源提交记录标记为目标平板上的临时 UID 0 shell 验证点；V20–V26 是后续完整 capability 实验线。V26 是 2026-12-08 的最新开发版本，但尚无可复核的真机成功结果。完整摘要见 [`docs/12-timerroot-v12-v26-sync.md`](docs/12-timerroot-v12-v26-sync.md)。\n\n## 5. 仓库结构与资料职责
+### 4.8 V12–V26：配套仓库版本线
+
+V12–V26 的开发记录位于独立的只读分发/开发仓库。V19.1 被来源提交记录标记为目标平板上的临时 UID 0 shell 验证点；V20–V26 是后续完整 capability 实验线。V26 是 2026-12-08 的最新开发版本，但尚无可复核的真机成功结果。完整摘要见 [`docs/12-timerroot-v12-v26-sync.md`](docs/12-timerroot-v12-v26-sync.md)。
+
+## 5. 仓库结构与资料职责
 
 ```text
 vivo-iqoo/
@@ -175,7 +187,8 @@ vivo-iqoo/
 │   ├── 08-iqoo-pad2-timerroot-followup.md
 │   ├── 09-ipa2453-port-handover.md
 │   ├── 10-timerroot-distribution-sync.md
-│   ├── 11-root-drop-integration-review.md\n│   └── 12-timerroot-v12-v26-sync.md
+│   ├── 11-root-drop-integration-review.md
+│   └── 12-timerroot-v12-v26-sync.md
 │
 ├── src/
 │   ├── ipa2453/
@@ -227,7 +240,8 @@ vivo-iqoo/
 | `08-iqoo-pad2-timerroot-followup.md` | iQOO Pad 2 后续诊断记录，包含 v4/v5 阶段摘要 |
 | `09-ipa2453-port-handover.md` | iPA2453 移植路线、参考来源和历史判断 |
 | `10-timerroot-distribution-sync.md` | 与 TimerRoot-vivo 分发仓库的关系 |
-| `11-root-drop-integration-review.md` | 根目录新增适配资料的整合审阅 |\n| `12-timerroot-v12-v26-sync.md` | TimerRoot-vivo V12–V26 版本线、验证状态与同步边界 |
+| `11-root-drop-integration-review.md` | 根目录新增适配资料的整合审阅 |
+| `12-timerroot-v12-v26-sync.md` | TimerRoot-vivo V12–V26 版本线、验证状态与同步边界 |
 
 ### 5.2 `src/snapshots/`：历史源码
 
