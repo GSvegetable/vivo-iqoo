@@ -27,7 +27,6 @@ dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.80")
     implementation("io.github.vvb2060.ndk:boringssl:20250114")
-    implementation("org.lsposed.libcxx:libcxx:27.0.12077973")
     implementation(libs.hidden.compat)
     compileOnly(libs.hidden.stub)
 }
