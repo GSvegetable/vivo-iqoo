@@ -67,6 +67,28 @@ jobs:
         working-directory: TimerRootAssistant
         run: bash scripts/prepare-adb-pairing.sh
 
+      - name: Adapt pinned Shizuku API build for Gradle 9
+        working-directory: TimerRootAssistant
+        shell: bash
+        run: |
+          set -euo pipefail
+          api_build="../third_party/Shizuku/api/demo-hidden-api-stub/build.gradle"
+          python3 - "$api_build" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          old = 'sourceCompatibility = "11"\\ntargetCompatibility = "11"'
+          new = '''java {
+              sourceCompatibility = JavaVersion.VERSION_11
+              targetCompatibility = JavaVersion.VERSION_11
+          }'''
+          if old in source:
+              path.write_text(source.replace(old, new, 1))
+          elif new not in source:
+              raise SystemExit("Unexpected pinned Shizuku API build.gradle; refusing an unsafe patch")
+          PY
+
       - name: Compile native ADB and Shizuku starter
         working-directory: TimerRootAssistant
         run: gradle --no-daemon :adbpairing:externalNativeBuildDebug
