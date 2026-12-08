@@ -7,6 +7,7 @@ find_package(boringssl REQUIRED CONFIG)
 
 add_executable(libshizuku.so
     starter.cpp
+    android.cpp
     misc.cpp
     selinux.cpp
     cgroup.cpp
