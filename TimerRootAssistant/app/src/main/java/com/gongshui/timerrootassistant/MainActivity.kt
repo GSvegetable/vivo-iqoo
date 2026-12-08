@@ -200,12 +200,12 @@ class MainActivity : Activity() {
         val portInput = EditText(this).apply {
             hint = "配对端口（例如 37123）"
             inputType = InputType.TYPE_CLASS_NUMBER
-            singleLine = true
+            setSingleLine(true)
         }
         val codeInput = EditText(this).apply {
             hint = "6 位配对码"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            singleLine = true
+            setSingleLine(true)
         }
         panel.addView(instructions)
         panel.addView(portInput)
@@ -286,7 +286,7 @@ class MainActivity : Activity() {
         val portInput = EditText(this).apply {
             hint = "无线调试页面中的 IP 地址和端口（只填写端口）"
             inputType = InputType.TYPE_CLASS_NUMBER
-            singleLine = true
+            setSingleLine(true)
         }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
