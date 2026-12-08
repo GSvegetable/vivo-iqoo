@@ -49,6 +49,8 @@ import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
@@ -132,11 +134,41 @@ class MainActivity : ComponentActivity() {
         onShare: () -> Unit
     ) {
         val hazeState = rememberHazeState()
+        // Tuned toward clear optical glass: less frosting and rim glare,
+        // stronger edge lensing and visible spectral separation.
         val capsuleGlassStyle = remember {
-            GlassStyle.clear.then { shape(RoundedCornerShape(percent = 50)) }
+            GlassStyle.clear.then {
+                shape(RoundedCornerShape(percent = 50))
+                optics(
+                    GlassOptics.clear.copy(
+                        blurRadius = OpticalSizeValue.Fixed(2.dp),
+                        refractionStrength = 1f,
+                        refractionDisplacement = 68.dp
+                    )
+                )
+                specularIntensity(0.24f)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0.30f, 0.55.dp, 0.22f)
+                chromaticAberrationStrength(0.36f)
+                chromaMultiplier(1.25f)
+            }
         }
         val menuGlassStyle = remember {
-            GlassStyle.clear.then { shape(RoundedCornerShape(28.dp)) }
+            GlassStyle.clear.then {
+                shape(RoundedCornerShape(28.dp))
+                optics(
+                    GlassOptics.clear.copy(
+                        blurRadius = OpticalSizeValue.Fixed(3.dp),
+                        refractionStrength = 0.95f,
+                        refractionDisplacement = 58.dp
+                    )
+                )
+                specularIntensity(0.22f)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0.28f, 0.55.dp, 0.20f)
+                chromaticAberrationStrength(0.32f)
+                chromaMultiplier(1.22f)
+            }
         }
         var menuExpanded by remember { mutableStateOf(false) }
         val dark = isSystemInDarkTheme()
