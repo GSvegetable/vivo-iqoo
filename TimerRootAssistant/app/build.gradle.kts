@@ -11,8 +11,8 @@ android {
         applicationId = "com.gongshui.timerrootassistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.4.3-dev1"
+        versionCode = 10
+        versionName = "0.4.4-dev1"
         ndk { abiFilters += "arm64-v8a" }
     }
     sourceSets.getByName("main").jniLibs.srcDir(
@@ -57,7 +57,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("io.github.kyant0:backdrop:1.0.0")
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-glass:2.2.0")
     implementation(project(":api"))
     implementation(project(":provider"))
     implementation(project(":server"))
