@@ -22,7 +22,7 @@ class AdbServerStarter(context: Context) {
             PreferenceAdbKeyStore(
                 appContext.getSharedPreferences("adb_pairing_keys", Context.MODE_PRIVATE)
             ),
-            "TimerRoot Assistant"
+            "GsRoot"
         )
         val starter = File(appContext.applicationInfo.nativeLibraryDir, "libshizuku.so")
         check(starter.isFile && starter.canExecute()) {
