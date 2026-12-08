@@ -32,6 +32,8 @@ class MainActivity : Activity() {
     private lateinit var shizukuStatus: TextView
     private val report = StringBuilder()
     private val permissionRequestCode = 1001
+    private val pairingExecutor = Executors.newSingleThreadExecutor()
+    private val pairingInProgress = AtomicBoolean(false)
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         runOnUiThread { refreshShizukuStatus() }
@@ -84,7 +86,15 @@ class MainActivity : Activity() {
             text = "打开无线调试设置"
             setOnClickListener { openWirelessDebuggingSettings() }
         }
-        val pair = Button(this).apply {\n            text = "在本应用内配对无线调试"\n            setOnClickListener { showAdbPairingDialog() }\n        }\n        val startServer = Button(this).apply {\n            text = "启动内置 Shizuku 服务"\n            setOnClickListener { showServerStartDialog() }\n        }\n        val refresh = Button(this).apply {
+        val pair = Button(this).apply {
+            text = "在本应用内配对无线调试"
+            setOnClickListener { showAdbPairingDialog() }
+        }
+        val startServer = Button(this).apply {
+            text = "启动内置 Shizuku 服务"
+            setOnClickListener { showServerStartDialog() }
+        }
+        val refresh = Button(this).apply {
             text = "检测 Shizuku 连接"
             setOnClickListener { refreshShizukuStatus() }
         }
@@ -116,6 +126,8 @@ class MainActivity : Activity() {
         root.addView(guide)
         root.addView(shizukuStatus)
         root.addView(openWirelessSettings)
+        root.addView(pair)
+        root.addView(startServer)
         root.addView(refresh)
         root.addView(grant)
         root.addView(scan)
@@ -139,6 +151,7 @@ class MainActivity : Activity() {
         Shizuku.removeBinderReceivedListener(binderReceivedListener)
         Shizuku.removeBinderDeadListener(binderDeadListener)
         Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+        pairingExecutor.shutdownNow()
         super.onDestroy()
     }
 
