@@ -56,12 +56,12 @@ class MainActivity : Activity() {
             textSize = 24f
         }
         val subtitle = TextView(this).apply {
-            text = "内置 ADB 配对 · Server 核心 · 授权确认 · 0.4.0-dev2"
+            text = "内置 ADB 配对 · 一键启动 Shizuku · 0.4.0-dev3"
             textSize = 14f
             setPadding(0, 8, 0, 16)
         }
         val guide = TextView(this).apply {
-            text = "当前版本可在本应用内完成 Android 11 及以上系统的无线调试配对，并已内置 Shizuku Server 核心。配对成功不代表 Server 已启动；安全启动链路仍在集成。本应用不会自动提权、写入分区或修改启动设置。"
+            text = "当前版本支持在本应用内完成无线调试配对，并通过用户确认的 ADB Shell（UID 2000）启动内置 Shizuku Server。不会自动提权，不会执行用户自定义命令，也不会写入系统分区或修改启动设置。"
             textSize = 14f
             setPadding(0, 0, 0, 12)
         }
@@ -74,7 +74,7 @@ class MainActivity : Activity() {
             text = "打开无线调试设置"
             setOnClickListener { openWirelessDebuggingSettings() }
         }
-        val pair = Button(this).apply {\n            text = "在本应用内配对无线调试"\n            setOnClickListener { showAdbPairingDialog() }\n        }\n        val refresh = Button(this).apply {
+        val pair = Button(this).apply {\n            text = "在本应用内配对无线调试"\n            setOnClickListener { showAdbPairingDialog() }\n        }\n        val startServer = Button(this).apply {\n            text = "启动内置 Shizuku 服务"\n            setOnClickListener { showServerStartDialog() }\n        }\n        val refresh = Button(this).apply {
             text = "检测 Shizuku 连接"
             setOnClickListener { refreshShizukuStatus() }
         }
@@ -245,6 +245,100 @@ class MainActivity : Activity() {
                     }
                     appendReportLine("无线调试配对失败：$reason")
                     showMessage("配对未完成", reason)
+                }
+            }
+        }
+    }
+
+
+    private fun showServerStartDialog() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            showMessage("系统版本不支持", "无线调试 TLS 连接需要 Android 11（API 30）或更新版本。")
+            return
+        }
+        if (Shizuku.pingBinder()) {
+            showMessage("Shizuku 已在线", "服务已经在线，无需重复启动。")
+            return
+        }
+        val portInput = EditText(this).apply {
+            hint = "无线调试页面中的 IP 地址和端口（只填写端口）"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            singleLine = true
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+            addView(TextView(this@MainActivity).apply {
+                text = "请返回“开发者选项 → 无线调试”主页面，读取“IP 地址和端口”中的端口。它与配对页面显示的配对端口不同。连接目标固定为本机 127.0.0.1。"
+                textSize = 14f
+            })
+            addView(portInput)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("连接无线调试")
+            .setView(panel)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("下一步", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val port = portInput.text.toString().toIntOrNull()
+                if (port == null || port !in 1..65535) {
+                    portInput.error = "请输入 1–65535 之间的端口"
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                AlertDialog.Builder(this)
+                    .setTitle("确认启动 Shizuku")
+                    .setMessage(
+                        "将通过本机 ADB TLS 连接先核验远端身份必须为 UID 2000（ADB Shell），再执行 APK 内置的固定 Shizuku 启动器。启动器只会启动 Shizuku Server，并可能停止已有的同名 shizuku_server 进程。不会执行任意命令、不会尝试 UID 0、不会修改分区或启动设置。"
+                    )
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("确认启动") { _, _ -> startShizukuServer(port) }
+                    .show()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun startShizukuServer(port: Int) {
+        if (!pairingInProgress.compareAndSet(false, true)) {
+            showMessage("操作进行中", "请等待当前配对或启动操作结束。")
+            return
+        }
+        val binderLatch = CountDownLatch(1)
+        val binderListener = Shizuku.OnBinderReceivedListener { binderLatch.countDown() }
+        Shizuku.addBinderReceivedListener(binderListener)
+        appendReportLine("用户已确认通过本机 ADB TLS 连接启动 Shizuku；目标端口：$port。")
+        pairingExecutor.execute {
+            val result = runCatching {
+                val output = AdbServerStarter(this).start(port)
+                if (!Shizuku.pingBinder() && !binderLatch.await(20, TimeUnit.SECONDS)) {
+                    throw java.util.concurrent.TimeoutException("Shizuku Binder was not received within 20 seconds")
+                }
+                check(Shizuku.pingBinder()) { "Shizuku Binder is not available" }
+                output
+            }
+            runOnUiThread {
+                pairingInProgress.set(false)
+                Shizuku.removeBinderReceivedListener(binderListener)
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (result.isSuccess) {
+                    appendReportLine("Shizuku Server 已通过 ADB Shell 启动，Binder 已连接。")
+                    val outputText = result.getOrNull().orEmpty().trim()
+                    if (outputText.isNotBlank()) appendReportLine(outputText)
+                    refreshShizukuStatus()
+                    showMessage("Shizuku 已启动", "内置 Shizuku Server 已启动，Binder 已成功连接。服务运行身份仍以检测结果为准。")
+                } else {
+                    val error = result.exceptionOrNull()
+                    val detail = when (error) {
+                        is java.net.ConnectException -> "无法连接本机无线调试端口。请确认无线调试已开启、端口正确且设备仍处于配对后的连接状态。"
+                        is java.net.SocketTimeoutException -> "ADB TLS 连接或启动响应超时。请检查无线调试状态后重试。"
+                        is java.util.concurrent.TimeoutException -> "启动器已执行，但没有收到 Shizuku Binder。请先检查连接状态，不要连续重复启动。"
+                        else -> "启动失败（${error?.javaClass?.simpleName ?: "未知错误"}）。请检查端口、配对状态和诊断报告。"
+                    }
+                    appendReportLine("Shizuku 启动失败：$detail")
+                    showMessage("启动未完成", detail)
                 }
             }
         }
