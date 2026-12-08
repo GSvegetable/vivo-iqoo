@@ -132,7 +132,7 @@ jobs:
           set -euo pipefail
           APK="TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='10' versionName='0.4.4-dev1'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='11' versionName='0.5.0-dev1'"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'GsRoot'"
           entries="$(unzip -Z1 "$APK")"
           grep -Fxq "lib/arm64-v8a/libadb.so" <<< "$entries"
@@ -152,6 +152,8 @@ jobs:
 
           found_pairing_class=false
           found_starter_class=false
+          found_shell_session=false
+          found_root_controller=false
           while IFS= read -r dex; do
             dex_strings="$(unzip -p "$APK" "$dex" | strings)"
             if grep -q "AdbPairingClient" <<< "$dex_strings"; then
@@ -160,9 +162,25 @@ jobs:
             if grep -q "AdbServerStarter" <<< "$dex_strings"; then
               found_starter_class=true
             fi
+            if grep -q "AdbShellSession" <<< "$dex_strings"; then
+              found_shell_session=true
+            fi
+            if grep -q "RootController" <<< "$dex_strings"; then
+              found_root_controller=true
+            fi
           done < <(grep -E '^classes([0-9]+)?\.dex$' <<< "$entries")
           test "$found_pairing_class" = true
           test "$found_starter_class" = true
+          test "$found_shell_session" = true
+          test "$found_root_controller" = true
+
+          # The exploit payload has to be shipped bit identical: the app
+          # verifies the same md5 again on the device before it runs anything.
+          for asset in assets/payload/timer_vivo19 assets/payload/timer.conf assets/payload/gsroot_bootstrap.sh; do
+            grep -Fxq "$asset" <<< "$entries"
+          done
+          unzip -p "$APK" assets/payload/timer_vivo19 > "$tmp/timer_vivo19"
+          echo "14cad18d7895ffc2cbf35c9b262288b9  $tmp/timer_vivo19" | md5sum -c -
 
           echo "GsRoot APK verification passed."
           sha256sum "$APK"
