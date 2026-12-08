@@ -62,7 +62,7 @@ class MainActivity : Activity() {
     }
 
     private fun append(line: String) {
-        report.append(line).append('\\n')
+        report.append(line).append('\n')
         output.text = report.toString()
     }
 
