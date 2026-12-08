@@ -328,11 +328,14 @@ class MainActivity : ComponentActivity() {
 
                     // Apple-inspired anchored glass menu. Keep it in the screen content tree
                     // so Haze samples the live backdrop rather than a platform popup.
-                    AnimatedVisibility(
-                        visible = menuExpanded,
+                    Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 68.dp, end = 18.dp),
+                            .padding(top = 68.dp, end = 18.dp)
+                    ) {
+                        AnimatedVisibility(
+                        visible = menuExpanded,
+                            modifier = Modifier.align(Alignment.TopEnd),
                         enter = fadeIn() + scaleIn(
                             initialScale = 0.86f,
                             transformOrigin = TransformOrigin(0.92f, 0f),
@@ -366,6 +369,7 @@ class MainActivity : ComponentActivity() {
                                 DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
                             }
                         }
+                    }
                     }
                 }
             }
