@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.gongshui.timerrootassistant.adb"
     compileSdk = 36
+    ndkVersion = "29.0.13113456"
     defaultConfig {
         minSdk = 26
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
