@@ -23,7 +23,8 @@ vivo-iqoo/
 │   ├── 08-iqoo-pad2-timerroot-followup.md
 │   ├── 09-ipa2453-port-handover.md
 │   ├── 10-timerroot-distribution-sync.md
-│   └── 11-root-drop-integration-review.md
+│   ├── 11-root-drop-integration-review.md
+│   └── 12-timerroot-v12-v26-sync.md
 ├── src/
 │   ├── ipa2453/
 │   │   └── timer_ipa2453.c           # 当前 iPA2453 定向源码
@@ -72,3 +73,8 @@ vivo-iqoo/
 ## 公开范围说明
 
 根目录新增的 profile 和二进制属于需要单独评估公开风险的设备专用材料。当前分支文件树的整理不等于 Git 历史清理；旧提交、备份分支和其他克隆副本可能仍保留旧版本或敏感材料。
+
+
+## 2026-12-08 版本同步状态
+
+配套只读来源仓库 `GSvegetable/TimerRoot-vivo` 已推进至 V26。本仓库新增 `docs/12-timerroot-v12-v26-sync.md`，并更新 README、研究时间线及 iQOO Pad 2 后续记录。来源仓库提交记录报告 V19.1 在目标设备取得临时 UID 0 shell；V20–V26 属于完整 capability 实验线，V26 尚无可复核的真机成功结果。来源仓库保持只读，本仓库不复制其中的二进制和运行脚本。
