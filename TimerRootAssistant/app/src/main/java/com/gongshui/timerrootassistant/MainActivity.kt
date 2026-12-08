@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
             }
             shizukuStatus = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
         } catch (e: Exception) {
-            shizukuStatus.text = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
+            shizukuStatus = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
         }
     }
 
