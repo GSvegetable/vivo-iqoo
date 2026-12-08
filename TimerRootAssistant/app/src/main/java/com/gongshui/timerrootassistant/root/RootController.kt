@@ -59,6 +59,11 @@ class RootController(private val context: Context) {
         bootstrapSent = false
     }
 
+    /** Remembers the wireless debugging port so the flow survives a restart. */
+    fun setPort(port: Int) {
+        currentPort = port
+    }
+
     /** Starts the full flow. [port] is the local wireless debugging port. */
     fun start(port: Int) {
         if (busy) return
@@ -141,8 +146,11 @@ class RootController(private val context: Context) {
                 // itself is bounded by timeout: opening a FIFO for writing
                 // blocks forever when the root side is gone.
                 shell.run("printf '%s\\n' $quoted > ${RootPayload.CHANNEL_DIR}/cmd.txt", 15_000)
-                shell.run(
-                    "timeout 5 sh -c 'cat ${RootPayload.CHANNEL_DIR}/cmd.txt > ${RootPayload.CHANNEL_IN}'",
+                // The FIFO write runs in the background: opening a FIFO for
+                // writing blocks until the root side reads it, and that must
+                // not block the control channel.
+                shell.runBlock(
+                    "( cat ${RootPayload.CHANNEL_DIR}/cmd.txt > ${RootPayload.CHANNEL_IN} ) >/dev/null 2>&1 &\n",
                     20_000,
                 )
                 var size = offset
