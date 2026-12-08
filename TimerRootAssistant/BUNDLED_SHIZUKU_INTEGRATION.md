@@ -48,7 +48,7 @@ The upstream branch was resolved to commit:
 
 - Shizuku: `b844bc491f1790c72328e1a8e5b2349f8978f0ea`
 - Repository: https://github.com/RikkaApps/Shizuku
-- API is a Git submodule at `api`; its resolved tree must also be pinned before vendoring.
+- Shizuku-API submodule HEAD: `5ab1d6f844ca6d24fff691bdaa3bc44c308ce1ca` (repository: https://github.com/RikkaApps/Shizuku-API).
 
 This is a moving upstream master snapshot, not a release tag. The exact commit above is the only source reference for this investigation; do not silently update it.
 
