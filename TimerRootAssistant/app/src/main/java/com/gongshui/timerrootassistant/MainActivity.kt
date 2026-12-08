@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Text(
-                        "Gsboot",
+                        "GsRoot",
                         modifier = Modifier.padding(start = 22.dp),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
