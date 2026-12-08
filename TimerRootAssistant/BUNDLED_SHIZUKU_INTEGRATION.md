@@ -134,3 +134,14 @@ Inspection of the pinned Shizuku-API submodule commit `a27f6e4151ba7b39965ca47ed
 - `ShizukuProvider` is responsible for receiving the server Binder and calling `Shizuku.onBinderReceived(...)`; merely bundling the server classes without this matching provider handoff cannot make the API online.
 
 This means the port must treat the server, provider, permission declarations and starter as one coordinated identity migration. Do not partially rename only the Java package or only the manifest authority.
+
+
+### APK contents audit
+
+The downloaded APK was inspected as a ZIP archive after the successful CI run:
+- It contains the Shizuku client API/AIDL classes and `ShizukuProvider`.
+- It does not contain native `libadb.so` / `libshizuku.so` libraries.
+- It does not contain the upstream server entry point `rikka.shizuku.server.ShizukuService` or the starter entry point `moe.shizuku.starter.ServiceStarter`.
+- Therefore this APK cannot pair/start an embedded Shizuku server by itself. The existing app remains an API client that expects an externally running Shizuku service.
+
+Downloaded APK SHA-256: `f1b81c8974fda400732971dd2d2cdc2ea44b43813decd5fdbbccc7e9baa8edfc`.
