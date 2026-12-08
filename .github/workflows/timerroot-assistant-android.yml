@@ -89,6 +89,27 @@ jobs:
               raise SystemExit("Unexpected pinned Shizuku API build.gradle; refusing an unsafe patch")
           PY
 
+      - name: Adapt pinned Shizuku server for AGP 9 built-in Kotlin
+        working-directory: TimerRootAssistant
+        shell: bash
+        run: |
+          set -euo pipefail
+          server_build="../third_party/Shizuku/server/build.gradle"
+          python3 - "$server_build" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          old = "    id 'org.jetbrains.kotlin.android'\\n"
+          if old in source:
+              path.write_text(source.replace(old, "", 1))
+          elif "id 'org.jetbrains.kotlin.android'" not in source:
+              pass
+          else:
+              raise SystemExit("Unexpected Shizuku server plugin formatting; refusing an unsafe patch")
+          PY
+
       - name: Compile native ADB and Shizuku starter
         working-directory: TimerRootAssistant
         run: gradle --no-daemon :adbpairing:externalNativeBuildDebug
