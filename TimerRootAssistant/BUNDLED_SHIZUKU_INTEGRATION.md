@@ -40,3 +40,43 @@ Ship one TimerRoot Assistant APK. Do not require the user to install the separat
 ## Current known gap
 
 The 0.3.0 implementation only consumes the published Shizuku API/provider and checks for the separately installed manager package. It is not a bundled implementation. Do not remove that dependency or its setup UI until the in-app server bootstrap has been implemented and tested end-to-end.
+
+
+## Pinned upstream snapshot and compatibility findings (2026-12-08)
+
+The upstream branch was resolved to commit:
+
+- Shizuku: `b844bc491f1790c72328e1a8e5b2349f8978f0ea`
+- Repository: https://github.com/RikkaApps/Shizuku
+- API is a Git submodule at `api`; its resolved tree must also be pinned before vendoring.
+
+This is a moving upstream master snapshot, not a release tag. The exact commit above is the only source reference for this investigation; do not silently update it.
+
+### Build compatibility blocker
+
+The inspected upstream build currently specifies:
+- Android Gradle Plugin 8.10.1
+- Kotlin Android plugin 2.1.21
+- compileSdk / buildTools 36
+- NDK 29.0.13113456
+- Java source/target 21
+- CMake 3.31+
+- native `adb` pairing library linked with BoringSSL and libc++
+
+The existing TimerRoot Assistant build uses AGP 8.7.3, Kotlin 2.0.21, compileSdk 35, Java 17 and Gradle 8.9. The current CI cannot simply add the upstream modules unchanged. The build toolchain needs a deliberate upgrade and a compatibility build before source integration.
+
+### Relevant upstream paths verified
+
+- `server/`: Shizuku server implementation.
+- `starter/`: `app_process` bootstrap library.
+- `manager/src/main/java/moe/shizuku/manager/adb/`: ADB pairing, connection, mDNS and protocol implementation.
+- `manager/src/main/jni/adb_pairing.cpp`: native pairing implementation.
+- `manager/src/main/jni/starter.cpp`: native server starter.
+- `manager/src/main/jni/CMakeLists.txt`: builds `libshizuku.so` and `libadb.so`.
+- `api/`: Git submodule `RikkaApps/Shizuku-API`, including AIDL, provider, shared, server-shared and API modules.
+
+### Integration decision
+
+Do not embed the upstream manager APK as an asset and ask Android to install it; that would violate the one-installed-APK requirement. The intended route is to reuse the upstream server/starter/pairing implementation as source/native components inside the TimerRoot Assistant application, then provide a small app-owned UI for the supported pairing/start workflow.
+
+This is not yet implemented. The upstream pairing classes depend on additional manager utilities, resources and native libraries; the server startup path also expects a carefully configured classpath/provider contract. Copying only `AdbPairingClient.kt` or the starter class would be incomplete and unsafe.
