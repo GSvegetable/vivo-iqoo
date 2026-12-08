@@ -148,9 +148,9 @@ class MainActivity : ComponentActivity() {
                 )
                 specularIntensity(0.24f)
                 edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.30f, 0.55.dp, 0.22f)
-                chromaticAberrationStrength(0.36f)
-                chromaMultiplier(1.25f)
+                rimHighlight(0.27f, 0.72.dp, 0.24f)
+                chromaticAberrationStrength(0.25f)
+                chromaMultiplier(1.12f)
             }
         }
         val menuGlassStyle = remember {
@@ -165,9 +165,9 @@ class MainActivity : ComponentActivity() {
                 )
                 specularIntensity(0.22f)
                 edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.28f, 0.55.dp, 0.20f)
-                chromaticAberrationStrength(0.32f)
-                chromaMultiplier(1.22f)
+                rimHighlight(0.26f, 0.70.dp, 0.22f)
+                chromaticAberrationStrength(0.23f)
+                chromaMultiplier(1.10f)
             }
         }
         var menuExpanded by remember { mutableStateOf(false) }
@@ -280,7 +280,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .height(50.dp)
                         .hazeGlass(
                             input = HazeInput.Sources(hazeState),
                             style = capsuleGlassStyle,
@@ -297,7 +297,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                Box(modifier = Modifier.size(56.dp)) {
+                Box(modifier = Modifier.size(50.dp)) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -306,7 +306,7 @@ class MainActivity : ComponentActivity() {
                                 style = menuGlassStyle,
                                 performanceMode = HazePerformanceMode.Quality
                             )
-                            .clickable { menuExpanded = true },
+                            .clickable { menuExpanded = !menuExpanded },
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(Modifier.size(22.dp)) {
@@ -328,12 +328,21 @@ class MainActivity : ComponentActivity() {
 
                     // Apple-inspired anchored glass menu. Keep it in the screen content tree
                     // so Haze samples the live backdrop rather than a platform popup.
-                    if (menuExpanded) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 76.dp, end = 18.dp)
-                        ) {
+                    AnimatedVisibility(
+                        visible = menuExpanded,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 68.dp, end = 18.dp),
+                        enter = fadeIn() + scaleIn(
+                            initialScale = 0.86f,
+                            transformOrigin = TransformOrigin(0.92f, 0f),
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
+                        ),
+                        exit = fadeOut() + scaleOut(
+                            targetScale = 0.94f,
+                            transformOrigin = TransformOrigin(0.92f, 0f)
+                        )
+                    ) {
                         Box(
                             modifier = Modifier
                                 .width(276.dp)
@@ -341,41 +350,21 @@ class MainActivity : ComponentActivity() {
                                     input = HazeInput.Sources(hazeState),
                                     style = menuGlassStyle,
                                     performanceMode = HazePerformanceMode.Quality
-                                )
-                                .clickable(enabled = false) {},
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text("打开无线调试") },
-                                    onClick = { menuExpanded = false; onOpenWireless() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("配对无线调试") },
-                                    onClick = { menuExpanded = false; onPair() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("启动 Shizuku 服务") },
-                                    onClick = { menuExpanded = false; onStart() }
-                                )
+                                DropdownMenuItem(text = { Text("打开无线调试") }, onClick = { menuExpanded = false; onOpenWireless() })
+                                DropdownMenuItem(text = { Text("配对无线调试") }, onClick = { menuExpanded = false; onPair() })
+                                DropdownMenuItem(text = { Text("启动 Shizuku 服务") }, onClick = { menuExpanded = false; onStart() })
                                 HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
-                                DropdownMenuItem(
-                                    text = { Text("检测设备信息") },
-                                    onClick = { menuExpanded = false; onDiagnostics() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("检查 Root 通道") },
-                                    onClick = { menuExpanded = false; onRootCheck() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("分享诊断报告") },
-                                    onClick = { menuExpanded = false; onShare() }
-                                )
+                                DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
+                                DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
+                                DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
                             }
-                        }
                         }
                     }
                 }
