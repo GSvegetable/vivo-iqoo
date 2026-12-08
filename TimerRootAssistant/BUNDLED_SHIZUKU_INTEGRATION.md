@@ -123,3 +123,14 @@ Consequences for the port:
 5. Build and test each isolated module before enabling any launch action in the UI.
 
 No privileged startup, server launch, native ADB code, exploit code, or system-writing operation has been added by this toolchain verification commit.
+
+
+### API provider identity audit
+
+Inspection of the pinned Shizuku-API submodule commit `a27f6e4151ba7b39965ca47edb2bf0aeed7102e5` confirms a second set of fixed identifiers:
+- `provider/src/main/AndroidManifest.xml` declares the upstream `moe.shizuku.manager.permission.API_V23` uses-permission.
+- `ShizukuProvider.java` exposes the upstream `PERMISSION` and `MANAGER_APPLICATION_ID` constants.
+- The provider's authority is intentionally app-specific (`${applicationId}.shizuku`), but the server-side sender must use exactly the same application package and authority.
+- `ShizukuProvider` is responsible for receiving the server Binder and calling `Shizuku.onBinderReceived(...)`; merely bundling the server classes without this matching provider handoff cannot make the API online.
+
+This means the port must treat the server, provider, permission declarations and starter as one coordinated identity migration. Do not partially rename only the Java package or only the manifest authority.
