@@ -222,7 +222,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Text("GsRoot 0.4.3-dev1 · Shizuku 身份以实际检测结果为准",
+                    Text("GsRoot 0.4.4-dev1 · Shizuku 身份以实际检测结果为准",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -589,7 +589,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.4.3-dev1")
+        appendReportLine("GsRoot 0.4.4-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
