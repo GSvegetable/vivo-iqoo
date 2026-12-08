@@ -1,6 +1,6 @@
 package com.gongshui.timerrootassistant
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.gongshui.timerrootassistant.adb.AdbInvalidPairingCodeException
 import com.gongshui.timerrootassistant.adb.AdbKey
 import com.gongshui.timerrootassistant.adb.AdbPairingClient
@@ -34,7 +36,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private var reportText by mutableStateOf("尚未检测。")
     private var shizukuStatus by mutableStateOf("Shizuku：尚未检测")
     private val report = StringBuilder()
@@ -225,7 +227,7 @@ class MainActivity : Activity() {
                     else -> "UID $uid（其他身份）"
                 }
             }
-            shizukuStatus.text = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
+            shizukuStatus = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
         } catch (e: Exception) {
             shizukuStatus.text = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
         }
