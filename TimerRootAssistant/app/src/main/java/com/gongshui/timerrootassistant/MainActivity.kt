@@ -159,68 +159,173 @@ class MainActivity : ComponentActivity() {
         onStartRoot: () -> Unit
     ) {
         val hazeState = rememberHazeState()
-        // Tuned toward clear optical glass: less frosting and rim glare,
-        // stronger edge lensing and visible spectral separation.
-        val capsuleGlassStyle = remember {
+        var menuExpanded by remember { mutableStateOf(false) }
+        var showShizukuPage by remember { mutableStateOf(false) }
+        val connected = status.contains("服务在线") || status.contains("已连接")
+        val pageBackground = Color(0xFFF2F2F7)
+        val primaryBlue = Color(0xFF007AFF)
+        val ink = Color(0xFF1C1C1E)
+        val secondaryText = Color(0xFF6B6B73)
+
+        val menuGlassStyle = remember {
             GlassStyle.clear.then {
-                shape(RoundedCornerShape(percent = 50))
+                shape(RoundedCornerShape(26.dp))
                 optics(
                     GlassOptics.clear.copy(
-                        blurRadius = OpticalSizeValue.Fixed(2.dp),
-                        refractionStrength = 1f,
-                        refractionDisplacement = 68.dp
+                        blurRadius = OpticalSizeValue.Fixed(3.dp),
+                        refractionStrength = 0.92f,
+                        refractionDisplacement = 52.dp
                     )
                 )
                 specularIntensity(0.24f)
                 edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.27f, 0.72.dp, 0.24f)
-                chromaticAberrationStrength(0.25f)
-                chromaMultiplier(1.12f)
+                rimHighlight(0.28f, 0.72.dp, 0.24f)
+                chromaticAberrationStrength(0.17f)
+                chromaMultiplier(1.05f)
             }
         }
-        val menuGlassStyle = remember {
-            GlassStyle.clear.then {
-                shape(RoundedCornerShape(28.dp))
-                optics(
-                    GlassOptics.clear.copy(
-                        blurRadius = OpticalSizeValue.Fixed(3.dp),
-                        refractionStrength = 0.95f,
-                        refractionDisplacement = 58.dp
-                    )
-                )
-                specularIntensity(0.22f)
-                edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.26f, 0.70.dp, 0.22f)
-                chromaticAberrationStrength(0.23f)
-                chromaMultiplier(1.10f)
-            }
-        }
-        var menuExpanded by remember { mutableStateOf(false) }
-        val dark = isSystemInDarkTheme()
-        val base = MaterialTheme.colorScheme.background
-        val accent = MaterialTheme.colorScheme.primary
 
-        Box(Modifier.fillMaxSize()) {
-            // The page itself is the backdrop source. The floating controls above it
-            // sample this live layer instead of using a static translucent fill.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(pageBackground)
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .hazeSource(hazeState)
-                    .background(
-                        Brush.linearGradient(
-                            if (dark) listOf(
-                                Color(0xFF10151F),
-                                Color(0xFF172333),
-                                base
-                            ) else listOf(
-                                Color(0xFFEAF2FF),
-                                Color(0xFFF6F8FC),
-                                base
-                            )
+            )
+
+            if (showShizukuPage) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { showShizukuPage = false }) {
+                            Text("完成", color = primaryBlue, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "无线调试与 Shizuku",
+                            color = ink,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
                         )
-                    )
-            ) {
+                        Text(
+                            "按照下面的步骤启动内置服务，完成后返回主界面。",
+                            color = secondaryText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("服务状态", color = ink, fontWeight = FontWeight.SemiBold)
+                                Surface(
+                                    color = if (connected) Color(0xFFE4F7EA) else Color(0xFFFFF1DF),
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        if (connected) "已连接" else "未连接",
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                        color = if (connected) Color(0xFF18864B) else Color(0xFF9A5B13),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            Text(status, color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(
+                                onClick = onRefresh,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Text("刷新连接状态")
+                            }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text("操作步骤", color = ink, fontWeight = FontWeight.SemiBold)
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("1. 打开无线调试设置", color = ink, fontWeight = FontWeight.Medium)
+                                Text("进入系统开发者选项，开启无线调试。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                                Button(
+                                    onClick = onOpenWireless,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = primaryBlue)
+                                ) { Text("打开无线调试设置") }
+                            }
+                            HorizontalDivider(color = Color(0xFFE9E9ED))
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("2. 配对无线调试", color = ink, fontWeight = FontWeight.Medium)
+                                Text("使用系统页面显示的配对端口和 6 位配对码。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(
+                                    onClick = onPair,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("配对无线调试") }
+                            }
+                            HorizontalDivider(color = Color(0xFFE9E9ED))
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("3. 启动内置 Shizuku 服务", color = ink, fontWeight = FontWeight.Medium)
+                                Text("输入无线调试主页面的连接端口，确认后启动服务。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(
+                                    onClick = onStart,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("启动内置 Shizuku 服务") }
+                            }
+                            HorizontalDivider(color = Color(0xFFE9E9ED))
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("4. 申请 GsRoot 授权", color = ink, fontWeight = FontWeight.Medium)
+                                Text("服务在线后申请授权；是否允许由你确认。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(
+                                    onClick = onGrant,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text("申请 GsRoot 授权") }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                }
+            } else {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -228,213 +333,298 @@ class MainActivity : ComponentActivity() {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Scrollable content begins beneath the floating glass, then moves
-                    // behind it as the user scrolls so the glass can refract real text.
-                    Spacer(Modifier.height(88.dp))
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("服务状态", style = MaterialTheme.typography.titleMedium)
-                            Text(status, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-                                Text("刷新连接状态")
-                            }
-                        }
-                    }
+                    Spacer(Modifier.height(8.dp))
 
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Shizuku 服务", style = MaterialTheme.typography.titleMedium)
-                        Text("先开启系统无线调试，再在应用内完成配对和启动。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = onOpenWireless, modifier = Modifier.fillMaxWidth()) {
-                            Text("打开无线调试设置")
-                        }
-                        OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
-                            Text("配对无线调试")
-                        }
-                        OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-                            Text("启动内置 Shizuku 服务")
-                        }
-                        OutlinedButton(onClick = onGrant, modifier = Modifier.fillMaxWidth()) {
-                            Text("申请 GsRoot 授权")
-                        }
-                    }
-
-                    HorizontalDivider()
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("获取 Root（iQOO Pad 2）", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "内置 V19.1 利用链，只适配 vivo iQOO Pad 2（iPA2453 / DPD2345，内核 6.1.172-android14-11）。" +
-                                "机型或内核不匹配会在写入任何东西之前直接停止。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "执行方式：以无线调试的 ADB Shell（uid 2000）身份在设备上运行利用链。" +
-                                "成功后得到的是内存态的临时 root，重启即失效。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Button(
-                            onClick = onStartRoot,
-                            enabled = !rootBusy,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (rootBusy) "正在执行…" else "开始获取 Root")
-                        }
-                        if (rootTitle.isNotBlank()) {
-                            Text(rootTitle, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                rootDetail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    HorizontalDivider()
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("设备与权限检查", style = MaterialTheme.typography.titleMedium)
-                        Text("以下检查以读取信息为主，不会自动修改系统。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        OutlinedButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth()) {
-                            Text("检测设备信息")
-                        }
-                        OutlinedButton(onClick = onRootCheck, modifier = Modifier.fillMaxWidth()) {
-                            Text("检查现有 Root 通道")
-                        }
-                    }
-
-                    HorizontalDivider()
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("诊断报告", style = MaterialTheme.typography.titleMedium)
-                            TextButton(onClick = onShare) { Text("分享") }
-                        }
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            SelectionContainer {
-                                Text(report, modifier = Modifier.padding(14.dp),
-                                    style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                    Text("GsRoot 0.5.0-dev2 · Shizuku 身份以实际检测结果为准",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                        .hazeGlass(
-                            input = HazeInput.Sources(hazeState),
-                            style = capsuleGlassStyle,
-                            performanceMode = HazePerformanceMode.Quality
-                        ),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    Text(
-                        "GsRoot",
-                        modifier = Modifier.padding(start = 22.dp),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Box(modifier = Modifier.size(50.dp)) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .hazeGlass(
-                                input = HazeInput.Sources(hazeState),
-                                style = menuGlassStyle,
-                                performanceMode = HazePerformanceMode.Quality
-                            )
-                            .clickable { menuExpanded = !menuExpanded },
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .statusBarsPadding(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Canvas(Modifier.size(22.dp)) {
-                            val stroke = 1.9.dp.toPx()
-                            val left = size.width * 0.12f
-                            val right = size.width * 0.88f
-                            for (line in 0..2) {
-                                val y = size.height * (0.22f + line * 0.28f)
-                                drawLine(
-                                    color = if (dark) Color.White else Color(0xFF202631),
-                                    start = Offset(left, y),
-                                    end = Offset(right, y),
-                                    strokeWidth = stroke,
-                                    cap = StrokeCap.Round
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "GsRoot",
+                                color = ink,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Root 权限管理工具",
+                                color = secondaryText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .hazeGlass(
+                                    input = HazeInput.Sources(hazeState),
+                                    style = menuGlassStyle,
+                                    performanceMode = HazePerformanceMode.Quality
+                                )
+                                .clickable { menuExpanded = !menuExpanded },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(Modifier.size(21.dp)) {
+                                val stroke = 1.9.dp.toPx()
+                                val left = size.width * 0.12f
+                                val right = size.width * 0.88f
+                                for (line in 0..2) {
+                                    val y = size.height * (0.22f + line * 0.28f)
+                                    drawLine(
+                                        color = ink,
+                                        start = Offset(left, y),
+                                        end = Offset(right, y),
+                                        strokeWidth = stroke,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "vivo iQOO Pad 2",
+                                color = ink,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Android " + Build.VERSION.RELEASE + " · " + Build.MODEL,
+                                color = secondaryText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Surface(
+                            color = if (connected) Color(0xFFE4F7EA) else Color(0xFFE8E8ED),
+                            shape = CircleShape
+                        ) {
+                            Text(
+                                if (connected) "已连接" else "未连接",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                color = if (connected) Color(0xFF18864B) else Color(0xFF64646B),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = ink),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("ROOT 利用链", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Surface(color = Color(0xFF343438), shape = CircleShape) {
+                                    Text(
+                                        "V19.1",
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        color = Color(0xFFD7D7DC),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                            Text(
+                                "仅适配 iQOO Pad 2（iPA2453 / DPD2345）及已核验的目标内核。",
+                                color = Color(0xFFE0E0E5),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                "内存态临时 Root · 重启后失效",
+                                color = Color(0xFFB9BBC4),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (rootTitle.isNotBlank()) {
+                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(rootDetail, color = Color(0xFFB9BBC4), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Button(
+                                onClick = onStartRoot,
+                                enabled = !rootBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = primaryBlue,
+                                    disabledContainerColor = Color(0xFF6EA9EA)
+                                )
+                            ) {
+                                Text(if (rootBusy) "正在执行…" else "开始获取 Root", color = Color.White)
+                            }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("无线调试与 Shizuku", color = ink, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (connected) "Shizuku 服务已连接。可查看运行身份和授权状态。"
+                                else "先完成无线调试配对，再启动内置 Shizuku 服务。",
+                                color = secondaryText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            OutlinedButton(
+                                onClick = { showShizukuPage = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) { Text("管理无线调试与 Shizuku") }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("设备与权限检查", color = ink, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "以下检查以读取信息为主，不会自动修改系统。",
+                                color = secondaryText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            OutlinedButton(
+                                onClick = onDiagnostics,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) { Text("检测设备信息") }
+                            OutlinedButton(
+                                onClick = onRootCheck,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) { Text("检查现有 Root 通道") }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("诊断报告", color = ink, fontWeight = FontWeight.SemiBold)
+                                TextButton(onClick = onShare) { Text("分享", color = primaryBlue) }
+                            }
+                            SelectionContainer {
+                                Text(
+                                    report.ifBlank { "尚未检测。运行上方的设备信息检测后，报告会显示在这里。" },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(0xFFF7F7F9), RoundedCornerShape(14.dp))
+                                        .padding(14.dp),
+                                    color = secondaryText,
+                                    style = MaterialTheme.typography.bodySmall
                                 )
                             }
                         }
                     }
 
+                    Text(
+                        "GsRoot 0.5.1-dev1 · Shizuku 身份以实际检测结果为准",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 18.dp),
+                        color = secondaryText,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
 
-            // Keep the anchored glass menu as a sibling of the toolbar Row.
-            // This avoids resolving the RowScope AnimatedVisibility overload
-            // from inside the nested Box while preserving the live Haze backdrop.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 66.dp, end = 18.dp)
-            ) {
-                AnimatedVisibility(
-                    visible = menuExpanded,
-                    enter = fadeIn() + scaleIn(
-                        initialScale = 0.86f,
-                        transformOrigin = TransformOrigin(0.92f, 0f),
-                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
-                    ),
-                    exit = fadeOut() + scaleOut(
-                        targetScale = 0.94f,
-                        transformOrigin = TransformOrigin(0.92f, 0f)
-                    )
+            if (!showShizukuPage) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 70.dp, end = 20.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(276.dp)
-                            .hazeGlass(
-                                input = HazeInput.Sources(hazeState),
-                                style = menuGlassStyle,
-                                performanceMode = HazePerformanceMode.Quality
-                            ),
-                        contentAlignment = Alignment.Center
+                    AnimatedVisibility(
+                        visible = menuExpanded,
+                        enter = fadeIn() + scaleIn(
+                            initialScale = 0.88f,
+                            transformOrigin = TransformOrigin(0.92f, 0f),
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
+                        ),
+                        exit = fadeOut() + scaleOut(
+                            targetScale = 0.94f,
+                            transformOrigin = TransformOrigin(0.92f, 0f)
+                        )
                     ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        Box(
+                            modifier = Modifier
+                                .width(264.dp)
+                                .hazeGlass(
+                                    input = HazeInput.Sources(hazeState),
+                                    style = menuGlassStyle,
+                                    performanceMode = HazePerformanceMode.Quality
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            DropdownMenuItem(text = { Text("打开无线调试") }, onClick = { menuExpanded = false; onOpenWireless() })
-                            DropdownMenuItem(text = { Text("配对无线调试") }, onClick = { menuExpanded = false; onPair() })
-                            DropdownMenuItem(text = { Text("启动 Shizuku 服务") }, onClick = { menuExpanded = false; onStart() })
-                            HorizontalDivider(Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
-                            DropdownMenuItem(text = { Text("获取 Root（iQOO Pad 2）") }, onClick = { menuExpanded = false; onStartRoot() })
-                            DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
-                            DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
-                            DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
+                            Column(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("无线调试与 Shizuku") },
+                                    onClick = { menuExpanded = false; showShizukuPage = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("检测设备信息") },
+                                    onClick = { menuExpanded = false; onDiagnostics() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("检查 Root 通道") },
+                                    onClick = { menuExpanded = false; onRootCheck() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("分享诊断报告") },
+                                    onClick = { menuExpanded = false; onShare() }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+
 
     override fun onResume() {
         super.onResume()
@@ -708,7 +898,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.5.0-dev2")
+        appendReportLine("GsRoot 0.5.1-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
