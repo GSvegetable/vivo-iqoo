@@ -25,6 +25,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.spring
@@ -40,6 +42,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -180,6 +184,15 @@ class MainActivity : ComponentActivity() {
     ) {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
+        var menuButtonCenter by remember { mutableStateOf(Offset.Zero) }
+        var themeRevealKey by remember { mutableIntStateOf(0) }
+        val themeRevealRadius = remember { Animatable(0f) }
+        LaunchedEffect(themeRevealKey) {
+            if (themeRevealKey > 0) {
+                themeRevealRadius.snapTo(0f)
+                themeRevealRadius.animateTo(1900f, animationSpec = tween(820, easing = FastOutSlowInEasing))
+            }
+        }
         var showShizukuPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
         val pageBackground by animateColorAsState(
@@ -312,7 +325,7 @@ class MainActivity : ComponentActivity() {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = cardSurface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
@@ -424,6 +437,12 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .size(46.dp)
+                                .onGloballyPositioned { coordinates ->
+                                    menuButtonCenter = coordinates.positionInRoot() + Offset(
+                                        coordinates.size.width / 2f,
+                                        coordinates.size.height / 2f
+                                    )
+                                }
                                 .hazeGlass(
                                     input = HazeInput.Sources(hazeState),
                                     style = menuGlassStyle,
@@ -613,7 +632,7 @@ class MainActivity : ComponentActivity() {
                                     report.ifBlank { "尚未检测。运行上方的设备信息检测后，报告会显示在这里。" },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(Color(0xFFF7F7F9), RoundedCornerShape(14.dp))
+                                        .background(if (darkTheme) Color(0xFF292930) else Color(0xFFF7F7F9), RoundedCornerShape(14.dp))
                                         .padding(14.dp),
                                     color = secondaryText,
                                     style = MaterialTheme.typography.bodySmall
@@ -623,12 +642,39 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Text(
-                        "GsRoot 0.5.1-dev1 · Shizuku 身份以实际检测结果为准",
+                        "GsRoot 0.5.2-dev1 · Shizuku 身份以实际检测结果为准",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 18.dp),
                         color = secondaryText,
                         style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+
+            if (themeRevealRadius.value > 0f && menuButtonCenter != Offset.Zero) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val radius = themeRevealRadius.value
+                    val waveColor = if (darkTheme) Color(0xFF70B7FF) else Color(0xFF8ABFFF)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                waveColor.copy(alpha = 0.16f),
+                                Color.Transparent
+                            ),
+                            center = menuButtonCenter,
+                            radius = radius.coerceAtLeast(1f)
+                        ),
+                        radius = radius,
+                        center = menuButtonCenter
+                    )
+                    val progress = (radius / 1900f).coerceIn(0f, 1f)
+                    drawCircle(
+                        color = waveColor.copy(alpha = 0.22f * (1f - progress)),
+                        radius = radius,
+                        center = menuButtonCenter,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                     )
                 }
             }
@@ -671,7 +717,7 @@ class MainActivity : ComponentActivity() {
                                     leadingIcon = {
                                         Text(if (darkTheme) "☀" else "☾", style = MaterialTheme.typography.titleMedium)
                                     },
-                                    onClick = { menuExpanded = false; onToggleTheme() }
+                                    onClick = { menuExpanded = false; themeRevealKey++; onToggleTheme() }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("无线调试与 Shizuku") },
