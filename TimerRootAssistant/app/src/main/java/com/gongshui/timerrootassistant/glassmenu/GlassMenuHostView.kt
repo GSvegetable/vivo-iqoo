@@ -9,6 +9,10 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
  private val device=GlassMenuAndroidView(context)
  private val menu=GlassMenuAndroidView(context)
  private var latestOpen=false
+ private var themeBounds=RectF()
+ private var deviceBounds=RectF()
+ private var menuBounds=RectF()
+ private var configured=false
  init {
    clipChildren=false; clipToPadding=false
    menu.items=listOf(
@@ -23,11 +27,23 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
  }
  fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,open:Boolean,dark:Boolean,
    onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
-   position(theme,themeBounds); position(device,deviceBounds); position(menu,menuBounds)
+   this.themeBounds.set(themeBounds); this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
+   configured=true
+   applyPositions()
    theme.configure(dark,"theme","",false,{_,_->},{},{onToggleTheme()})
    device.configure(dark,"device",deviceName,false,{_,_->},{},{})
    menu.configure(dark,"menu","",true,{_,index->onSelect(index)},onOpenChange)
    if(open!=latestOpen){latestOpen=open;menu.setMenuOpen(open)}
+ }
+ private fun applyPositions() {
+   if(width<=0 || height<=0 || !configured) return
+   position(theme,themeBounds); position(device,deviceBounds); position(menu,menuBounds)
+ }
+ override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int) {
+   super.onSizeChanged(w,h,oldw,oldh)
+   // Compose may create AndroidView before its first measured frame. Reapply the real
+   // anchor coordinates after the host obtains its window-sized dimensions.
+   applyPositions()
  }
  private fun position(view:GlassMenuAndroidView,bounds:RectF) {
    val w=bounds.width().toInt().coerceAtLeast(1); val h=bounds.height().toInt().coerceAtLeast(1)
