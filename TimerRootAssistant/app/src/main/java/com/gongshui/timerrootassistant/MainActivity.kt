@@ -235,6 +235,7 @@ class MainActivity : ComponentActivity() {
             animationSpec = tween(520, easing = FastOutSlowInEasing),
             label = "theme-icon-morph"
         )
+        // Display cutouts were added in API 28; keep the API 26–27 fallback explicit.
         val cutoutTopInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
         } else {
