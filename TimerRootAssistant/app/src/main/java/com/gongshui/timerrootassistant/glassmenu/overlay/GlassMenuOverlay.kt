@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RenderNode
 import android.os.Build
+import android.util.Log
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Choreographer
@@ -46,6 +47,9 @@ internal class GlassMenuOverlay private constructor(
   private var backCallback: Any? = null
   private var animationScale = 1f
   private var startupFrames = 0
+  // Some OEM GPU drivers reject RuntimeShader/RenderEffect pipelines at runtime.
+  // Disable only the custom glass renderer after its first failure and keep a safe UI fallback.
+  private var glassRenderingFailed = false
 
   init {
     setWillNotDraw(false)
@@ -119,11 +123,56 @@ internal class GlassMenuOverlay private constructor(
   override fun onDraw(canvas: Canvas) {
     limits.set(0, 0, width, height)
     val active = session
-    if (!supportsGlass || !canvas.isHardwareAccelerated) {
-      active?.drawFallback(canvas)
+    if (!supportsGlass || !canvas.isHardwareAccelerated || glassRenderingFailed) {
+      drawSafeFallback(canvas, active)
       return
     }
-    drawGlass(canvas, active)
+    try {
+      drawGlass(canvas, active)
+    } catch (failure: RuntimeException) {
+      glassRenderingFailed = true
+      Log.e("GsRootGlass", "Glass renderer failed; switching to the safe UI fallback", failure)
+      drawSafeFallback(canvas, active)
+    } catch (failure: LinkageError) {
+      glassRenderingFailed = true
+      Log.e("GsRootGlass", "Glass renderer is unavailable on this device; switching to the safe UI fallback", failure)
+      drawSafeFallback(canvas, active)
+    }
+  }
+
+  private fun drawSafeFallback(canvas: Canvas, active: GlassMenuSession?) {
+    active?.drawFallback(canvas)
+    val background = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val text = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+      textSize = 13f * density
+      typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+    }
+    for (anchor in anchors) {
+      if (anchor === active?.anchor || !anchor.isShown || anchor.width <= 0 || anchor.height <= 0) continue
+      anchorRect(anchor, restRect)
+      val dark = anchor.isDark()
+      background.color = if (dark) Color.argb(220, 43, 43, 48) else Color.argb(225, 255, 255, 255)
+      background.style = android.graphics.Paint.Style.FILL
+      canvas.drawRoundRect(restRect, restRect.height() / 2f, restRect.height() / 2f, background)
+      background.color = if (dark) Color.argb(110, 255, 255, 255) else Color.argb(100, 70, 70, 80)
+      background.style = android.graphics.Paint.Style.STROKE
+      background.strokeWidth = density
+      canvas.drawRoundRect(restRect, restRect.height() / 2f, restRect.height() / 2f, background)
+      background.style = android.graphics.Paint.Style.FILL
+      background.color = if (dark) Color.WHITE else Color.rgb(28, 28, 30)
+      text.color = background.color
+      val label = when (anchor.contentKind) {
+        "theme" -> if (dark) "☼" else "☾"
+        "device" -> anchor.contentLabel
+        else -> "•••"
+      }
+      val clipped = android.text.TextUtils.ellipsize(
+        label, text, (restRect.width() - 16f * density).coerceAtLeast(1f),
+        android.text.TextUtils.TruncateAt.END
+      )
+      val baseline = restRect.centerY() - (text.ascent() + text.descent()) / 2f
+      canvas.drawText(clipped.toString(), restRect.centerX() - text.measureText(clipped.toString()) / 2f, baseline, text)
+    }
   }
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -254,7 +303,9 @@ internal class GlassMenuOverlay private constructor(
     if (framePending || !isAttachedToWindow) return
     framePending = true
     lastFrameNanos = 0L
-    animationScale = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    animationScale = runCatching {
+      Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }.getOrDefault(1f).coerceAtLeast(0f)
     Choreographer.getInstance().postFrameCallback(this)
   }
 

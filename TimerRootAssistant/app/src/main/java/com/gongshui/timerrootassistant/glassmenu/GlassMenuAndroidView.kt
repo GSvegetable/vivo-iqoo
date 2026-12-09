@@ -47,8 +47,8 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  internal var onSelect:((GlassMenuItemRecord,Int)->Unit)?=null
  internal var onOpenChange:((Boolean)->Unit)?=null
  internal var onTap:(()->Unit)?=null
- private var contentKind="menu"
- private var contentLabel=""
+ internal var contentKind="menu"
+ internal var contentLabel=""
  private var isMenuTrigger=true
  private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=13f*density; typeface=Typeface.create("sans-serif",Typeface.NORMAL) }
  private var rendererInstance:GlassRenderer?=null
