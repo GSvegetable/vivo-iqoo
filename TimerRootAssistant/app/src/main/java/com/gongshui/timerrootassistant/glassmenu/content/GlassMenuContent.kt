@@ -201,7 +201,7 @@ internal class GlassMenuContent(
       }
       val centerY = row.rect.centerY()
       if (row.item.checked == true) {
-        drawIcon(canvas, "check", null, Metrics.CheckCenter * density, centerY, 13.5f, color, 1.9f)
+        drawIcon(canvas, "check", null, Metrics.CheckCenter * density, centerY, 13.5f, color, IconStrokeWidth)
       }
       if (hasIcon(row.item)) {
         val center = (if (reservesCheck) Metrics.IconCenterWithCheck else Metrics.IconCenterPlain) * density
@@ -212,7 +212,7 @@ internal class GlassMenuContent(
           if (GlassIcons.isAnimated(row.item.icon)) {
             drawAnimatedIcon(canvas, row.item.icon!!, center, centerY, Metrics.IconSize, color, row.index)
           } else {
-            drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
+            drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, IconStrokeWidth)
           }
         }
       }
@@ -267,7 +267,7 @@ internal class GlassMenuContent(
         element.path.transform(iconMatrix, iconPath)
         strokePaint.color = color
         strokePaint.alpha = alpha
-        strokePaint.strokeWidth = 1.4f * density
+        strokePaint.strokeWidth = IconStrokeWidth * density
         canvas.drawPath(iconPath, strokePaint)
         strokePaint.alpha = 255
       } else {
@@ -308,11 +308,12 @@ internal class GlassMenuContent(
     val shape = GlassIcons.path(name ?: return) ?: return
     shape.transform(iconMatrix, iconPath)
     strokePaint.color = color
-    strokePaint.strokeWidth = weight * density
+    strokePaint.strokeWidth = IconStrokeWidth * density
     canvas.drawPath(iconPath, strokePaint)
   }
 
   private companion object {
+    const val IconStrokeWidth = 1.65f
     const val FontFit = .978f
     const val TitleTracking = -.012f
     const val PlateDark = .155f
