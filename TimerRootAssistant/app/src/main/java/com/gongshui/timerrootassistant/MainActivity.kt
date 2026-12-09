@@ -1355,8 +1355,7 @@ class MainActivity : ComponentActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == deviceNamePermissionRequestCode) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-                deviceName = resolveDisplayDeviceName()
-                if (deviceName.isNullOrBlank()) showMessage("暂时无法读取", "权限已允许，但系统没有提供自定义设备名称。")
+                deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
             } else {
                 deviceName = null
             }
