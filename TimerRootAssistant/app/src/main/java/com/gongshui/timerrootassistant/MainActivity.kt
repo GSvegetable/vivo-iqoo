@@ -24,6 +24,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
@@ -249,13 +251,13 @@ class MainActivity : ComponentActivity() {
                     GlassOptics.clear.copy(
                         blurRadius = OpticalSizeValue.Fixed(3.dp),
                         refractionStrength = 0.92f,
-                        refractionDisplacement = 52.dp
+                        refractionDisplacement = 24.dp
                     )
                 )
-                specularIntensity(0.24f)
+                specularIntensity(0.34f)
                 edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.28f, 0.72.dp, 0.24f)
-                chromaticAberrationStrength(0.17f)
+                rimHighlight(0.42f, 0.9.dp, 0.28f)
+                chromaticAberrationStrength(0.06f)
                 chromaMultiplier(1.05f)
             }
         }
@@ -660,17 +662,39 @@ class MainActivity : ComponentActivity() {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            if (darkTheme) "☀" else "☾",
-                            color = ink,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Medium
-                        )
+                        Canvas(Modifier.size(21.dp)) {
+                            val c = Offset(size.width / 2f, size.height / 2f)
+                            val r = size.minDimension * 0.43f
+                            val stroke = 1.65.dp.toPx()
+                            val white = Color.White
+                            if (darkTheme) {
+                                drawCircle(color = white, radius = r * 0.43f, center = c,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                                for (i in 0 until 8) {
+                                    val a = Math.PI * i / 4.0
+                                    val inner = r * 0.68f
+                                    drawLine(color = white,
+                                        start = Offset(c.x + kotlin.math.cos(a).toFloat() * inner, c.y + kotlin.math.sin(a).toFloat() * inner),
+                                        end = Offset(c.x + kotlin.math.cos(a).toFloat() * r, c.y + kotlin.math.sin(a).toFloat() * r),
+                                        strokeWidth = stroke, cap = StrokeCap.Round)
+                                }
+                            } else {
+                                val moon = Path().apply {
+                                    moveTo(c.x + r * 0.22f, c.y - r)
+                                    cubicTo(c.x - r * 0.88f, c.y - r * 0.72f, c.x - r * 0.88f, c.y + r * 0.72f, c.x + r * 0.22f, c.y + r)
+                                    cubicTo(c.x - r * 0.34f, c.y + r * 0.34f, c.x - r * 0.34f, c.y - r * 0.34f, c.x + r * 0.22f, c.y - r)
+                                }
+                                drawPath(path = moon, color = white,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = StrokeCap.Round))
+                            }
+                        }
                     }
 
                     val deviceName = Settings.Global.getString(
                         contentResolver, Settings.Global.DEVICE_NAME
-                    )?.takeIf { it.isNotBlank() } ?: Build.MODEL
+                    )?.takeIf { it.isNotBlank() }
+                        ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
+                        ?: "我的设备"
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -780,15 +804,17 @@ class MainActivity : ComponentActivity() {
                 ) {
                     AnimatedVisibility(
                         visible = menuExpanded,
-                        enter = fadeIn() + scaleIn(
-                            initialScale = 0.88f,
-                            transformOrigin = TransformOrigin(0.92f, 0f),
-                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f)
-                        ),
-                        exit = fadeOut() + scaleOut(
-                            targetScale = 0.94f,
-                            transformOrigin = TransformOrigin(0.92f, 0f)
-                        )
+                        enter = fadeIn(animationSpec = tween(170)) +
+                            expandVertically(expandFrom = Alignment.Top,
+                                animationSpec = tween(390, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.84f,
+                                transformOrigin = TransformOrigin(0.94f, 0f),
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 430f)),
+                        exit = fadeOut(animationSpec = tween(130)) +
+                            shrinkVertically(shrinkTowards = Alignment.Top,
+                                animationSpec = tween(250, easing = FastOutSlowInEasing)) +
+                            scaleOut(targetScale = 0.94f,
+                                transformOrigin = TransformOrigin(0.94f, 0f))
                     ) {
                         Box(
                             modifier = Modifier
