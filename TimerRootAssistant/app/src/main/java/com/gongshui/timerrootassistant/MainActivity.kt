@@ -694,15 +694,15 @@ class MainActivity : ComponentActivity() {
                             .then(if (Build.VERSION.SDK_INT < 33) Modifier
                                 .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
                                 .clickable {
-                                    val decorView=window.decorView
-                                    if(decorView.width>0 && decorView.height>0) {
-                                        val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
-                                        decorView.draw(android.graphics.Canvas(snapshot))
-                                        themeSnapshot=snapshot.asImageBitmap()
-                                        themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
-                                    }
-                                    themeRevealKey++
-                                    onToggleTheme()
+                                     val decorView=window.decorView
+                                     // Do not cover the icon with a captured frame: let its
+                                     // native sun/moon morph run visibly with the theme change.
+                                     themeSnapshot=null
+                                     if(decorView.width>0 && decorView.height>0) {
+                                         themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
+                                     }
+                                     themeRevealKey++
+                                     onToggleTheme()
                                 } else Modifier),
                         contentAlignment=Alignment.Center
                     ) {
@@ -831,15 +831,15 @@ class MainActivity : ComponentActivity() {
                             onDeviceNameRequest={},
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
                             onToggleTheme={
-                                val decorView=window.decorView
-                                if(decorView.width>0 && decorView.height>0) {
-                                    val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
-                                    decorView.draw(android.graphics.Canvas(snapshot))
-                                    themeSnapshot=snapshot.asImageBitmap()
-                                    themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
-                                }
-                                themeRevealKey++
-                                onToggleTheme()
+                                     val decorView=window.decorView
+                                     // Do not cover the icon with a captured frame: let its
+                                     // native sun/moon morph run visibly with the theme change.
+                                     themeSnapshot=null
+                                     if(decorView.width>0 && decorView.height>0) {
+                                         themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
+                                     }
+                                     themeRevealKey++
+                                     onToggleTheme()
                             },
                             onOpenChange={ menuExpanded=it; if(it) deviceExpanded=false },
                             onDeviceOpenChange={ deviceExpanded=it; if(it) menuExpanded=false },
