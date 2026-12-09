@@ -80,6 +80,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    invalidate(); overlay?.invalidate()
  }
  fun setMenuOpen(open:Boolean) { if(open && !menuExpanded) open() else if(!open && menuExpanded) close() }
+ internal fun iconView(slot:Int):View? = null
  internal val followsPress get()=triggerConfig.morphOrigin=="press"
  internal fun isDark():Boolean=when(colorScheme) {
    "dark"->true; "light"->false
