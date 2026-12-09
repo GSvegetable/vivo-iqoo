@@ -259,8 +259,17 @@ class RootController(private val context: Context) {
         appendReport(target.output.trim())
         appendReport(selfcheck.output.trim())
         appendReport("")
-        if (target.exitCode != 0 || !target.output.contains("protocol=${RootPayload.APP_PROTOCOL}")) {
-            fail("内核 profile 自检未通过，未执行利用。请把报告发回。")
+        val selfcheckFailed = selfcheck.exitCode != 0 ||
+            selfcheck.output.isBlank() ||
+            Regex("(?im)^.*\\b(FAIL|FAILED|ERROR|MISMATCH)\\b.*$").containsMatchIn(selfcheck.output)
+        if (target.exitCode != 0 ||
+            !target.output.contains("protocol=${RootPayload.APP_PROTOCOL}") ||
+            selfcheckFailed
+        ) {
+            fail(
+                "内核 profile 自检未通过（target=" + target.exitCode +
+                    ", selfcheck=" + selfcheck.exitCode + "），未执行利用。请把报告发回。"
+            )
             return
         }
 
