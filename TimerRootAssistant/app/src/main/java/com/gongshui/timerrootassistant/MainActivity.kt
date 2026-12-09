@@ -629,8 +629,11 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        // The Activity is intentionally fullscreen. Do not consume
+                        // transient status-bar insets here: OEMs can report them for
+                        // the first frames and then clear them, shifting the toolbar.
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 12.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
