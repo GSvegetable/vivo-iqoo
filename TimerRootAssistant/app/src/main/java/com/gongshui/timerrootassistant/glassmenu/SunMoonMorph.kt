@@ -44,8 +44,8 @@ internal object SunMoonMorph {
 
     val radius = lerp(7f, 10.5f, seg(s, .25f, .75f))
     val moonShift = seg(s, .25f, .9f)
-    val mx = lerp(24f, 26f, moonShift)
-    val my = lerp(24f, 22f, moonShift)
+    val mx = lerp(24f, 28.5f, moonShift)
+    val my = lerp(24f, 25f, moonShift)
     val k = seg(s, .3f, .95f)
     val distance = lerp(30f, 7f, k)
     val angle = lerp(-100f, -45f, k) * D
