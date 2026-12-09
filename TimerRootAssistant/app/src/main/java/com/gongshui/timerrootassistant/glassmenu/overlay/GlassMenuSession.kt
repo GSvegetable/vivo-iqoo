@@ -41,6 +41,7 @@ internal class GlassMenuSession(
   private val state = GlassSurfaceState()
   private val rowsNode: RenderNode? = if (supportsGlass) RenderNode("GlassMenu.rows") else null
   private var rowsDirty = true
+  private var iconAnimationRunning = true
   private val shown = RectF()
   private val captureBounds = RectF()
   private var lockedFieldStep = 0f
@@ -74,7 +75,7 @@ internal class GlassMenuSession(
     private set
   val needsFrame: Boolean
     get() = animating || !plateAlpha.isSettled || !plateTop.isSettled || !plateHeight.isSettled ||
-      !jelly.isSettled
+      !jelly.isSettled || iconAnimationRunning
 
   init {
     val margin = 16f * density
@@ -167,6 +168,8 @@ internal class GlassMenuSession(
   fun tick(seconds: Float): Boolean {
     val settled = if (animating) motion.advanceBy(seconds) else true
     if (settled) animating = false
+    iconAnimationRunning = content.advanceIconAnimation(seconds)
+    if (iconAnimationRunning) rowsDirty = true
     plateTop.advance(seconds)
     plateHeight.advance(seconds)
     plateAlpha.advance(seconds)
@@ -427,6 +430,11 @@ internal class GlassMenuSession(
 
   private fun highlight(row: GlassRow?, immediate: Boolean) {
     if (row === activeRow) return
+    if (row != null) {
+      content.replayIcon(row.index)
+      rowsDirty = true
+      overlay.requestFrame()
+    }
     val hadRow = activeRow != null
     activeRow = row
     if (row == null) {
