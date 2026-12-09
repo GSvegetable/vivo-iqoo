@@ -83,13 +83,17 @@ internal class GlassJelly {
     val height = out.height().coerceAtLeast(1f)
     val longest = maxOf(width, height)
     val shortest = min(width, height)
-    val dx = dragX.value
-    val dy = dragY.value
+    // Bound drag input to a fraction of the control's own dimensions. The spring
+    // may follow a far-away finger, but the rendered glass can never become extreme.
+    val dx = dragX.value.coerceIn(-width * MaxControlDragFraction, width * MaxControlDragFraction)
+    val dy = dragY.value.coerceIn(-height * MaxControlDragFraction, height * MaxControlDragFraction)
     val scale = swell(height, density, amount)
     val angle = atan2(dy, dx)
     val stretch = ControlLift * density * amount / height
-    val scaleX = scale + stretch * abs(cos(angle) * dx / longest) * min(width / height, 1f)
-    val scaleY = scale + stretch * abs(sin(angle) * dy / longest) * min(height / width, 1f)
+    val pullX = abs(cos(angle) * dx / longest).coerceIn(0f, MaxAxisStretch)
+    val pullY = abs(sin(angle) * dy / longest).coerceIn(0f, MaxAxisStretch)
+    val scaleX = scale + stretch * pullX * min(width / height, 1f)
+    val scaleY = scale + stretch * pullY * min(height / width, 1f)
     val centerX = out.centerX() + shortest * tanh(DragLean * dx / shortest) * amount
     val centerY = out.centerY() + shortest * tanh(DragLean * dy / shortest) * amount
     val halfWidth = width * scaleX / 2f
@@ -108,6 +112,8 @@ internal class GlassJelly {
     const val MenuSquash = 21f
     const val MenuShift = 21f
     const val ControlLift = 4f
+    const val MaxControlDragFraction = .28f
+    const val MaxAxisStretch = .28f
     const val DragLean = .05f
     val JellySpring = GlassSpringSpec(.5f, .45f)
     val DragFollow = GlassSpringSpec(.65f, .18f)
