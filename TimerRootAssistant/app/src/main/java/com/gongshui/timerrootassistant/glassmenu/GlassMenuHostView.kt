@@ -26,7 +26,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    addView(device,LayoutParams(dp(120),dp(46)))
    addView(menu,LayoutParams(dp(46),dp(46)))
  }
- fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceNameRequest:()->Unit,onDeviceSelect:(Int)->Unit,
+ fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceSelect:(Int)->Unit,
    onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
    this.themeBounds.set(themeBounds); this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
    configured=true
