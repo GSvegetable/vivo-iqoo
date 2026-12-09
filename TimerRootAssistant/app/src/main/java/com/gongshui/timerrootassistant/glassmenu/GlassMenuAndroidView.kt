@@ -13,6 +13,7 @@ import android.graphics.RectF
 import android.graphics.RenderNode
 import android.os.Build
 import android.view.MotionEvent
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.os.Handler
 import android.os.Looper
@@ -41,6 +42,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  internal var menuWidth:Float?=null
  internal var fontFamily:String?=null
  internal var alignment="auto"
+ internal var openDirection="auto"
  internal var onSelect:((GlassMenuItemRecord,Int)->Unit)?=null
  internal var onOpenChange:((Boolean)->Unit)?=null
  internal var onTap:(()->Unit)?=null
@@ -59,10 +61,12 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private var downX=0f
  private var downY=0f
  private val touchSlop=ViewConfiguration.get(context).scaledTouchSlop
+ private val longPressTimeout=650L
  private val longPressRunnable=Runnable {
    if(isMenuTrigger && isPressed && !menuExpanded) {
      longPressTriggered=true
      scrubbing=true
+     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
      open()
      val now=android.os.SystemClock.uptimeMillis()
      val down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,downX,downY,0)
@@ -107,7 +111,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        longPressTriggered=false; scrubbing=false
        if(isMenuTrigger && !menuExpanded) {
          isPressed=true
-         gestureHandler.postDelayed(longPressRunnable, 1000L)
+         gestureHandler.postDelayed(longPressRunnable, longPressTimeout)
        }
      }
      MotionEvent.ACTION_MOVE -> {
@@ -234,7 +238,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        iconPaint.style=Paint.Style.FILL
        val centerX=width*.5f
        val centerY=height*.5f
-       val radius=.85f*density
+       val radius=.98f*density
        val gap=6.8f*density
        iconPaint.color=foreground
        for(i in -1..1) c.drawCircle(centerX+i*gap,centerY,radius*1.45f,iconPaint)
