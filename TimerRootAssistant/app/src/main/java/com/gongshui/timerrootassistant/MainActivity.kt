@@ -3,6 +3,7 @@ package com.gongshui.timerrootassistant
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.Intent
+import android.view.View
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -38,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -197,6 +199,12 @@ class MainActivity : ComponentActivity() {
             if (darkTheme) Color(0xFF1C1C22) else Color.White,
             animationSpec = tween(620), label = "card-surface"
         )
+        SideEffect {
+            window.statusBarColor = pageBackground.toArgb()
+            window.navigationBarColor = pageBackground.toArgb()
+            window.decorView.systemUiVisibility = if (darkTheme) 0 else
+                (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
+        }
 
         val menuGlassStyle = remember {
             GlassStyle.clear.then {
