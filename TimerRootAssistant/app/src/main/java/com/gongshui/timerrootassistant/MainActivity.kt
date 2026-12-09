@@ -207,6 +207,8 @@ class MainActivity : ComponentActivity() {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
+        var themeAnchorBounds by remember { mutableStateOf(Rect.Zero) }
+        var deviceAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
         var themeSnapshot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -619,8 +621,12 @@ class MainActivity : ComponentActivity() {
             }
 
 
-            // Keep the glass toolbar outside the vertically scrolling content so it stays pinned.
+            // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage) {
+                val deviceName = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
+                    ?: "我的设备"
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -631,17 +637,82 @@ class MainActivity : ComponentActivity() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(46.dp)
+                        modifier = Modifier.size(46.dp)
                             .onGloballyPositioned { coordinates ->
                                 val p = coordinates.positionInRoot()
-                                menuAnchorBounds = Rect(
-                                    p.x, p.y,
-                                    p.x + coordinates.size.width,
-                                    p.y + coordinates.size.height
-                                )
+                                themeAnchorBounds = Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                                themeButtonCenter = Offset(p.x+coordinates.size.width/2f,p.y+coordinates.size.height/2f)
                             }
-                    )
+                            .then(if (Build.VERSION.SDK_INT < 33) Modifier
+                                .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
+                                .clickable {
+                                    val decorView=window.decorView
+                                    if(decorView.width>0 && decorView.height>0) {
+                                        val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
+                                        decorView.draw(android.graphics.Canvas(snapshot))
+                                        themeSnapshot=snapshot.asImageBitmap()
+                                        themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
+                                    }
+                                    themeRevealKey++
+                                    onToggleTheme()
+                                } else Modifier),
+                        contentAlignment=Alignment.Center
+                    ) {
+                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                            val c=Offset(size.width/2f,size.height/2f); val r=size.minDimension*.43f
+                            val stroke=1.65.dp.toPx()
+                            if(darkTheme) {
+                                drawCircle(Color.White,r*.43f,c,style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                                for(i in 0..7) { val a=Math.PI*i/4.0; val inner=r*.68f
+                                    drawLine(Color.White,Offset(c.x+kotlin.math.cos(a).toFloat()*inner,c.y+kotlin.math.sin(a).toFloat()*inner),
+                                        Offset(c.x+kotlin.math.cos(a).toFloat()*r,c.y+kotlin.math.sin(a).toFloat()*r),stroke,cap=StrokeCap.Round)
+                                }
+                            } else {
+                                val moon=Path().apply {
+                                    moveTo(c.x+r*.22f,c.y-r)
+                                    cubicTo(c.x-r*.88f,c.y-r*.72f,c.x-r*.88f,c.y+r*.72f,c.x+r*.22f,c.y+r)
+                                    cubicTo(c.x-r*.34f,c.y+r*.34f,c.x-r*.34f,c.y-r*.34f,c.x+r*.22f,c.y-r)
+                                }
+                                drawPath(moon,Color.White,style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round))
+                            }
+                        }
+                    }
+                    Row(
+                        modifier=Modifier.weight(1f).height(46.dp)
+                            .onGloballyPositioned { coordinates ->
+                                val p=coordinates.positionInRoot()
+                                deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                            }
+                            .then(if(Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
+                                input=HazeInput.Sources(hazeState),style=menuGlassStyle,performanceMode=HazePerformanceMode.Quality
+                            ) else Modifier),
+                        verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.Center
+                    ) {
+                        if(Build.VERSION.SDK_INT < 33) Text(
+                            deviceName,modifier=Modifier.padding(horizontal=14.dp),color=ink,
+                            style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
+                            overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                    Box(
+                        modifier=Modifier.size(46.dp)
+                            .onGloballyPositioned { coordinates ->
+                                val p=coordinates.positionInRoot()
+                                menuAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                            }
+                            .then(if(Build.VERSION.SDK_INT < 33) Modifier
+                                .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
+                                .clickable { menuExpanded=!menuExpanded } else Modifier),
+                        contentAlignment=Alignment.Center
+                    ) {
+                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                            val stroke=1.9.dp.toPx(); val left=size.width*.12f; val right=size.width*.88f
+                            for(line in 0..2) { val y=size.height*(.22f+line*.28f)
+                                drawLine(ink,Offset(left,y),Offset(right,y),stroke,cap=StrokeCap.Round)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -692,25 +763,27 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (!showShizukuPage && menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
+            if (!showShizukuPage && themeAnchorBounds != Rect.Zero && deviceAnchorBounds != Rect.Zero &&
+                menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
                 AndroidView(
-                    modifier = Modifier.fillMaxSize().zIndex(20f),
-                    factory = { context -> com.gongshui.timerrootassistant.glassmenu.GlassMenuHostView(context) },
-                    update = { glassMenu ->
+                    modifier=Modifier.fillMaxSize().zIndex(20f),
+                    factory={ context -> com.gongshui.timerrootassistant.glassmenu.GlassMenuHostView(context) },
+                    update={ glassMenu ->
                         glassMenu.configure(
-                            RectF(
-                                menuAnchorBounds.left,
-                                menuAnchorBounds.top,
-                                menuAnchorBounds.right,
-                                menuAnchorBounds.bottom
-                            ),
-                            menuExpanded,
-                            darkTheme,
-                            onOpenChange = { menuExpanded = it },
-                            onSelect = { selected ->
-                                menuExpanded = false
-                                when (selected) {
-                                    0 -> showShizukuPage = true
+                            RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
+                            RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
+                            RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
+                            deviceName=Settings.Global.getString(contentResolver,Settings.Global.DEVICE_NAME)
+                                ?.takeIf { it.isNotBlank() }
+                                ?: Settings.Secure.getString(contentResolver,"bluetooth_name")?.takeIf { it.isNotBlank() }
+                                ?: "我的设备",
+                            open=menuExpanded,dark=darkTheme,
+                            onToggleTheme=onToggleTheme,
+                            onOpenChange={ menuExpanded=it },
+                            onSelect={ selected ->
+                                menuExpanded=false
+                                when(selected) {
+                                    0 -> showShizukuPage=true
                                     1 -> onDiagnostics()
                                     2 -> onRootCheck()
                                     3 -> onShare()
