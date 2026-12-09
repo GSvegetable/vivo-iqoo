@@ -50,7 +50,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private var contentKind="menu"
  private var contentLabel=""
  private var isMenuTrigger=true
- private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=22f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
+ private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=29f*density; typeface=Typeface.create("sans-serif",Typeface.BOLD) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
  private var lastThemeDark:Boolean?=null
