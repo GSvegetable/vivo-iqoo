@@ -7,7 +7,6 @@ import android.bluetooth.BluetoothAdapter
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.content.Intent
-import android.net.Uri
 import android.view.View
 import android.content.pm.PackageManager
 import android.os.Build
@@ -768,7 +767,7 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
                                 color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
+                                style=MaterialTheme.typography.titleSmall,fontSize=13.sp,fontWeight=FontWeight.Normal,maxLines=1,
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
@@ -857,7 +856,6 @@ class MainActivity : ComponentActivity() {
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已获取" else "未获取",
                             shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未获取",
-                            onDeviceNameRequest={ confirmDeviceNameAccess() },
                             onDeviceSelect={ selected ->
                                 if (selected == 3) showShizukuPage = true
                                 else openDeviceSettings(selected)
