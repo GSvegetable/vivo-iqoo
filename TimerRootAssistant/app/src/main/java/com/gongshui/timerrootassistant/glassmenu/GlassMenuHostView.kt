@@ -34,7 +34,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    theme.configure(dark,"theme","",false,{_,_->},{},{onToggleTheme()})
    device.alignment="center"
    device.openDirection="down"
-   device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-148f).coerceIn(180f,240f)
+   device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-148f).coerceIn(150f,240f)
    device.items=listOf(
      GlassMenuItemRecord(id="device-name",title="设备名称",subtitle=deviceName.ifBlank { "点击授权读取真实名称" },icon="device"),
      GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="clock"),
