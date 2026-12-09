@@ -464,7 +464,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                "vivo iQOO Pad 2",
+                                displayDeviceName,
                                 color = ink,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
@@ -823,7 +823,8 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=this@MainActivity.deviceName ?: Build.MODEL,
+                            deviceName=this@MainActivity.deviceName ?: resolveDisplayDeviceName(),
+                            deviceModel=Build.MODEL,
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
@@ -1304,7 +1305,15 @@ class MainActivity : ComponentActivity() {
         val systemName = runCatching {
             Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
         }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-        return (systemName ?: Build.MODEL ?: Build.DEVICE).take(32)
+        val brand = Build.BRAND?.trim().orEmpty()
+        val manufacturer = Build.MANUFACTURER?.trim().orEmpty()
+        val fallbackBrand = when {
+            brand.isNotEmpty() && !brand.equals(manufacturer, ignoreCase = true) -> "$manufacturer $brand"
+            brand.isNotEmpty() -> brand
+            manufacturer.isNotEmpty() -> manufacturer
+            else -> "Android 设备"
+        }
+        return (systemName ?: "$fallbackBrand 设备").take(32)
     }
 
     private fun shareRootReport() {
