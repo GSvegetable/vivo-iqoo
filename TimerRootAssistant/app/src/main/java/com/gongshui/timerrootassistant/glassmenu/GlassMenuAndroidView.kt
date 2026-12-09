@@ -199,26 +199,28 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    iconPaint.strokeJoin=Paint.Join.ROUND
    when(contentKind) {
      "theme" -> {
-       val r=min(width,height)*.31f
+       val r=min(width,height)*.34f
        val progress=themeMorphProgress.coerceIn(0f,1f)
-       iconPaint.style=Paint.Style.STROKE
        iconPaint.strokeCap=Paint.Cap.ROUND
        iconPaint.strokeJoin=Paint.Join.ROUND
-       // The outgoing crescent sinks while the new half-sun rises.
        if(progress<.999f) {
          iconPaint.alpha=((1f-progress)*255f).toInt()
-         val moonY=cy+progress*r*.58f
+         iconPaint.style=Paint.Style.FILL
+         val moonY=cy+progress*r*.48f
          val moon=Path().apply {
-           moveTo(cx+r*.30f,moonY-r*.88f)
-           cubicTo(cx-r*.78f,moonY-r*.62f,cx-r*.78f,moonY+r*.62f,cx+r*.30f,moonY+r*.88f)
-           moveTo(cx+r*.30f,moonY-r*.88f)
-           cubicTo(cx-r*.10f,moonY-r*.30f,cx-r*.10f,moonY+r*.30f,cx+r*.30f,moonY+r*.88f)
+           moveTo(cx+r*.16f,moonY-r*.86f)
+           cubicTo(cx-r*.92f,moonY-r*.70f,cx-r*.92f,moonY+r*.70f,cx+r*.16f,moonY+r*.86f)
+           cubicTo(cx+r*.38f,moonY+r*.88f,cx+r*.48f,moonY+r*.76f,cx+r*.38f,moonY+r*.62f)
+           cubicTo(cx-r*.10f,moonY+r*.30f,cx-r*.10f,moonY-r*.30f,cx+r*.38f,moonY-r*.62f)
+           cubicTo(cx+r*.48f,moonY-r*.76f,cx+r*.38f,moonY-r*.88f,cx+r*.16f,moonY-r*.86f)
+           close()
          }
          c.drawPath(moon,iconPaint)
        }
        if(progress>.001f) {
          iconPaint.alpha=(progress*255f).toInt()
-         val sunY=cy+(1f-progress)*r*.58f
+         iconPaint.style=Paint.Style.STROKE
+         val sunY=cy+(1f-progress)*r*.48f
          val sun=Path().apply {
            moveTo(cx-r,sunY)
            cubicTo(cx-r*.78f,sunY-r*.98f,cx+r*.78f,sunY-r*.98f,cx+r,sunY)
@@ -227,6 +229,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
          c.drawLine(cx-r,sunY,cx+r,sunY,iconPaint)
        }
        iconPaint.alpha=255
+       iconPaint.style=Paint.Style.STROKE
      }
      "device" -> {
        val available=(width-24f*density).coerceAtLeast(1f)
