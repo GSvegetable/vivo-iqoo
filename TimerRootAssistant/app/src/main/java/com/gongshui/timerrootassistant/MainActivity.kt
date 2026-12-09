@@ -202,6 +202,7 @@ class MainActivity : ComponentActivity() {
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
         var themeSnapshot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        // The captured pre-toggle frame stays above the new UI until the expanding circular mask completes.
         val themeRevealRadius = remember { Animatable(0f) }
         LaunchedEffect(themeRevealKey) {
             if (themeRevealKey > 0) {
