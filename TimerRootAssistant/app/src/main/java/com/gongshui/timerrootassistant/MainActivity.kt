@@ -22,6 +22,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.spring
@@ -101,7 +103,16 @@ class MainActivity : ComponentActivity() {
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = loadAdbPort()
         setContent {
-            val colors = lightColorScheme(
+            var darkTheme by remember { mutableStateOf(false) }
+            val colors = if (darkTheme) darkColorScheme(
+                primary = Color(0xFF0A84FF),
+                onPrimary = Color.White,
+                background = Color(0xFF101014),
+                onBackground = Color(0xFFF5F5F7),
+                surface = Color(0xFF1C1C22),
+                onSurface = Color(0xFFF5F5F7),
+                onSurfaceVariant = Color(0xFFB0B0BA)
+            ) else lightColorScheme(
                 primary = Color(0xFF007AFF),
                 onPrimary = Color.White,
                 background = Color(0xFFF2F2F7),
@@ -132,7 +143,9 @@ class MainActivity : ComponentActivity() {
                         onDiagnostics = { runDiagnostics() },
                         onRootCheck = { confirmRootCheck() },
                         onShare = { shareReport() },
-                        onStartRoot = { confirmRootFlow() }
+                        onStartRoot = { confirmRootFlow() },
+                        darkTheme = darkTheme,
+                        onToggleTheme = { darkTheme = !darkTheme }
                     )
                 }
             }
@@ -159,16 +172,31 @@ class MainActivity : ComponentActivity() {
         onDiagnostics: () -> Unit,
         onRootCheck: () -> Unit,
         onShare: () -> Unit,
-        onStartRoot: () -> Unit
+        onStartRoot: () -> Unit,
+        darkTheme: Boolean,
+        onToggleTheme: () -> Unit
     ) {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
         var showShizukuPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
-        val pageBackground = Color(0xFFF2F2F7)
-        val primaryBlue = Color(0xFF007AFF)
-        val ink = Color(0xFF1C1C1E)
-        val secondaryText = Color(0xFF6B6B73)
+        val pageBackground by animateColorAsState(
+            if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
+            animationSpec = tween(620), label = "page-background"
+        )
+        val primaryBlue = if (darkTheme) Color(0xFF0A84FF) else Color(0xFF007AFF)
+        val ink by animateColorAsState(
+            if (darkTheme) Color(0xFFF5F5F7) else Color(0xFF1C1C1E),
+            animationSpec = tween(620), label = "primary-text"
+        )
+        val secondaryText by animateColorAsState(
+            if (darkTheme) Color(0xFFB0B0BA) else Color(0xFF6B6B73),
+            animationSpec = tween(620), label = "secondary-text"
+        )
+        val cardSurface by animateColorAsState(
+            if (darkTheme) Color(0xFF1C1C22) else Color.White,
+            animationSpec = tween(620), label = "card-surface"
+        )
 
         val menuGlassStyle = remember {
             GlassStyle.clear.then {
@@ -236,7 +264,7 @@ class MainActivity : ComponentActivity() {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = cardSurface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
@@ -342,26 +370,52 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        @Composable
+                        fun FloatingPill(
+                            modifier: Modifier,
+                            content: @Composable RowScope.() -> Unit
+                        ) {
+                            Row(
+                                modifier = modifier
+                                    .height(46.dp)
+                                    .hazeGlass(
+                                        input = HazeInput.Sources(hazeState),
+                                        style = menuGlassStyle,
+                                        performanceMode = HazePerformanceMode.Quality
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                content = content
+                            )
+                        }
+                        FloatingPill(Modifier.weight(0.92f)) {
                             Text(
                                 "GsRoot",
                                 color = ink,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "Root 权限管理工具",
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
                             )
                         }
-
+                        val deviceName = Settings.Global.getString(
+                            contentResolver, Settings.Global.DEVICE_NAME
+                        )?.takeIf { it.isNotBlank() } ?: Build.MODEL
+                        FloatingPill(Modifier.weight(1.28f)) {
+                            Text(
+                                deviceName,
+                                color = ink,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(46.dp)
                                 .hazeGlass(
                                     input = HazeInput.Sources(hazeState),
                                     style = menuGlassStyle,
@@ -604,6 +658,13 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text(if (darkTheme) "切换至日间模式" else "切换至夜间模式") },
+                                    leadingIcon = {
+                                        Text(if (darkTheme) "☀" else "☾", style = MaterialTheme.typography.titleMedium)
+                                    },
+                                    onClick = { menuExpanded = false; onToggleTheme() }
+                                )
                                 DropdownMenuItem(
                                     text = { Text("无线调试与 Shizuku") },
                                     onClick = { menuExpanded = false; showShizukuPage = true }
