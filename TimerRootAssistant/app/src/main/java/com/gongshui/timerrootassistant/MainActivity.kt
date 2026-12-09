@@ -864,7 +864,7 @@ class MainActivity : ComponentActivity() {
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已获取" else "未获取",
-                            shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未获取",
+                            shizukuStatus=if(runCatching { Shizuku.pingBinder() }.getOrDefault(false)) "已连接" else "未获取",
                             onDeviceSelect={ selected ->
                                 if (selected == 3) showShizukuPage = true
                                 else openDeviceSettings(selected)
@@ -925,9 +925,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        Shizuku.removeBinderReceivedListener(binderReceivedListener)
-        Shizuku.removeBinderDeadListener(binderDeadListener)
-        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+        runCatching { Shizuku.removeBinderReceivedListener(binderReceivedListener) }
+        runCatching { Shizuku.removeBinderDeadListener(binderDeadListener) }
+        runCatching { Shizuku.removeRequestPermissionResultListener(permissionResultListener) }
         pairingExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -1058,7 +1058,7 @@ class MainActivity : ComponentActivity() {
             showMessage("系统版本不支持", "无线调试 TLS 连接需要 Android 11（API 30）或更新版本。")
             return
         }
-        if (Shizuku.pingBinder()) {
+        if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
             showMessage("Shizuku 已在线", "服务已经在线，无需重复启动。")
             return
         }
@@ -1111,7 +1111,12 @@ class MainActivity : ComponentActivity() {
         }
         val binderLatch = CountDownLatch(1)
         val binderListener = Shizuku.OnBinderReceivedListener { binderLatch.countDown() }
-        Shizuku.addBinderReceivedListener(binderListener)
+        val listenerRegistered = runCatching { Shizuku.addBinderReceivedListener(binderListener) }.isSuccess
+        if (!listenerRegistered) {
+            pairingInProgress.set(false)
+            showMessage("Shizuku 暂不可用", "无法注册服务连接监听器。请稍后刷新状态，再尝试启动。")
+            return
+        }
         appendReportLine("用户已确认通过本机 ADB TLS 连接启动 Shizuku；目标端口：$port。")
         pairingExecutor.execute {
             val result = runCatching {
@@ -1124,7 +1129,7 @@ class MainActivity : ComponentActivity() {
             }
             runOnUiThread {
                 pairingInProgress.set(false)
-                Shizuku.removeBinderReceivedListener(binderListener)
+                runCatching { Shizuku.removeBinderReceivedListener(binderListener) }
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (result.isSuccess) {
                     appendReportLine("Shizuku Server 已通过 ADB Shell 启动，Binder 已连接。")
@@ -1200,7 +1205,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestShizukuPermission() {
-        if (!Shizuku.pingBinder()) {
+        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
             showMessage("Shizuku 尚未连接", "请先完成本应用的无线调试配对与服务启动，然后返回此处。")
             return
         }
