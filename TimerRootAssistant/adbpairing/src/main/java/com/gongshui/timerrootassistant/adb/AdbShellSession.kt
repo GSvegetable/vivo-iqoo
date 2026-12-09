@@ -64,6 +64,10 @@ class AdbShellSession(
 
         var inStream = DataInputStream(plain.getInputStream())
         var outStream = DataOutputStream(plain.getOutputStream())
+        // readMessage/writeMessage use the shared stream fields. Install the
+        // plaintext streams before the first ADB handshake packet.
+        input = inStream
+        output = outStream
 
         writeMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, "host::")
         var message = readMessage()
@@ -75,6 +79,9 @@ class AdbShellSession(
             tlsSocket = ssl
             inStream = DataInputStream(ssl.inputStream)
             outStream = DataOutputStream(ssl.outputStream)
+            // Switch the shared streams to TLS before reading the encrypted CNXN.
+            input = inStream
+            output = outStream
             message = readMessage()
         } else if (message.command == AdbProtocol.A_AUTH &&
             message.arg0 == AdbProtocol.ADB_AUTH_TOKEN
