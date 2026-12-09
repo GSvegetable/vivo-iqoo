@@ -464,7 +464,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                displayDeviceName,
+                                this@MainActivity.deviceName ?: "Android 设备",
                                 color = ink,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
