@@ -634,98 +634,6 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .size(46.dp)
                             .onGloballyPositioned { coordinates ->
-                                themeButtonCenter = coordinates.positionInRoot() + Offset(
-                                    coordinates.size.width / 2f,
-                                    coordinates.size.height / 2f
-                                )
-                            }
-                            .hazeGlass(
-                                input = HazeInput.Sources(hazeState),
-                                style = circleGlassStyle,
-                                performanceMode = HazePerformanceMode.Quality
-                            )
-                            .clickable {
-                                val decorView = window.decorView
-                                if (decorView.width > 0 && decorView.height > 0) {
-                                    themeRevealTargetRadius = hypot(
-                                        decorView.width.toDouble(),
-                                        decorView.height.toDouble()
-                                    ).toFloat() + 80f
-                                    runCatching {
-                                        val snapshot = Bitmap.createBitmap(
-                                            decorView.width,
-                                            decorView.height,
-                                            Bitmap.Config.ARGB_8888
-                                        )
-                                        decorView.draw(android.graphics.Canvas(snapshot))
-                                        themeSnapshot = snapshot.asImageBitmap()
-                                    }
-                                }
-                                themeRevealKey++
-                                onToggleTheme()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(Modifier.size(21.dp)) {
-                            val c = Offset(size.width / 2f, size.height / 2f)
-                            val r = size.minDimension * 0.43f
-                            val stroke = 1.65.dp.toPx()
-                            val white = Color.White
-                            if (darkTheme) {
-                                drawCircle(color = white, radius = r * 0.43f, center = c,
-                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
-                                for (i in 0 until 8) {
-                                    val a = Math.PI * i / 4.0
-                                    val inner = r * 0.68f
-                                    drawLine(color = white,
-                                        start = Offset(c.x + kotlin.math.cos(a).toFloat() * inner, c.y + kotlin.math.sin(a).toFloat() * inner),
-                                        end = Offset(c.x + kotlin.math.cos(a).toFloat() * r, c.y + kotlin.math.sin(a).toFloat() * r),
-                                        strokeWidth = stroke, cap = StrokeCap.Round)
-                                }
-                            } else {
-                                val moon = Path().apply {
-                                    moveTo(c.x + r * 0.22f, c.y - r)
-                                    cubicTo(c.x - r * 0.88f, c.y - r * 0.72f, c.x - r * 0.88f, c.y + r * 0.72f, c.x + r * 0.22f, c.y + r)
-                                    cubicTo(c.x - r * 0.34f, c.y + r * 0.34f, c.x - r * 0.34f, c.y - r * 0.34f, c.x + r * 0.22f, c.y - r)
-                                }
-                                drawPath(path = moon, color = white,
-                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = StrokeCap.Round))
-                            }
-                        }
-                    }
-
-                    val deviceName = Settings.Global.getString(
-                        contentResolver, Settings.Global.DEVICE_NAME
-                    )?.takeIf { it.isNotBlank() }
-                        ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
-                        ?: "我的设备"
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .hazeGlass(
-                                input = HazeInput.Sources(hazeState),
-                                style = menuGlassStyle,
-                                performanceMode = HazePerformanceMode.Quality
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            deviceName,
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            color = ink,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .onGloballyPositioned { coordinates ->
                                 val p = coordinates.positionInRoot()
                                 menuAnchorBounds = Rect(
                                     p.x, p.y,
@@ -733,30 +641,7 @@ class MainActivity : ComponentActivity() {
                                     p.y + coordinates.size.height
                                 )
                             }
-                            .hazeGlass(
-                                input = HazeInput.Sources(hazeState),
-                                style = circleGlassStyle,
-                                performanceMode = HazePerformanceMode.Quality
-                            )
-                            .clickable { menuExpanded = !menuExpanded },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(Modifier.size(21.dp)) {
-                            val stroke = 1.9.dp.toPx()
-                            val left = size.width * 0.12f
-                            val right = size.width * 0.88f
-                            for (line in 0..2) {
-                                val y = size.height * (0.22f + line * 0.28f)
-                                drawLine(
-                                    color = ink,
-                                    start = Offset(left, y),
-                                    end = Offset(right, y),
-                                    strokeWidth = stroke,
-                                    cap = StrokeCap.Round
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
             }
 
@@ -810,7 +695,7 @@ class MainActivity : ComponentActivity() {
             if (!showShizukuPage && menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize().zIndex(20f),
-                    factory = { context -> GlassMorphMenuView(context) },
+                    factory = { context -> com.gongshui.timerrootassistant.glassmenu.GlassMenuHostView(context) },
                     update = { glassMenu ->
                         glassMenu.configure(
                             RectF(
@@ -821,18 +706,18 @@ class MainActivity : ComponentActivity() {
                             ),
                             menuExpanded,
                             darkTheme,
-                            dismiss = { menuExpanded = false }
-                        ) { selected ->
-                            menuExpanded = false
-                            when (selected) {
-                                0 -> showShizukuPage = true
-                                1 -> onDiagnostics()
-                                2 -> onRootCheck()
-                                3 -> onShare()
+                            onOpenChange = { menuExpanded = it },
+                            onSelect = { selected ->
+                                menuExpanded = false
+                                when (selected) {
+                                    0 -> showShizukuPage = true
+                                    1 -> onDiagnostics()
+                                    2 -> onRootCheck()
+                                    3 -> onShare()
+                                }
                             }
-                        }
-                    },
-                    onRelease = { it.dispose() }
+                        )
+                    }
                 )
             }
             if (!showShizukuPage && menuExpanded && Build.VERSION.SDK_INT < 33) {
