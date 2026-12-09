@@ -213,6 +213,7 @@ class MainActivity : ComponentActivity() {
     ) {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
+        var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
         val titleCollapseRangePx = with(density) { 72.dp.toPx() }
@@ -816,7 +817,10 @@ class MainActivity : ComponentActivity() {
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
                             deviceName=resolveDisplayDeviceName(),
-                            open=menuExpanded,dark=darkTheme,
+                            deviceType=if(resources.configuration.smallestScreenWidthDp>=600) "平板" else "手机",
+                            androidVersion=Build.VERSION.RELEASE ?: "未知",
+                            manufacturer=Build.MANUFACTURER?.replaceFirstChar { it.uppercase(Locale.getDefault()) } ?: "未知",
+                            open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
                             onToggleTheme={
                                 val decorView=window.decorView
                                 if(decorView.width>0 && decorView.height>0) {
@@ -828,7 +832,8 @@ class MainActivity : ComponentActivity() {
                                 themeRevealKey++
                                 onToggleTheme()
                             },
-                            onOpenChange={ menuExpanded=it },
+                            onOpenChange={ menuExpanded=it; if(it) deviceExpanded=false },
+                            onDeviceOpenChange={ deviceExpanded=it; if(it) menuExpanded=false },
                             onSelect={ selected ->
                                 menuExpanded=false
                                 when(selected) {
