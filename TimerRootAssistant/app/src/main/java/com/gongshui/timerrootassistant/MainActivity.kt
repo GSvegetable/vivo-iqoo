@@ -3,6 +3,7 @@ package com.gongshui.timerrootassistant
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.graphics.Bitmap
+import android.graphics.RectF
 import android.content.Intent
 import android.view.View
 import android.content.pm.PackageManager
@@ -48,6 +49,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -203,6 +206,7 @@ class MainActivity : ComponentActivity() {
     ) {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
+        var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
         var themeSnapshot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
@@ -721,6 +725,14 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .size(46.dp)
+                            .onGloballyPositioned { coordinates ->
+                                val p = coordinates.positionInRoot()
+                                menuAnchorBounds = Rect(
+                                    p.x, p.y,
+                                    p.x + coordinates.size.width,
+                                    p.y + coordinates.size.height
+                                )
+                            }
                             .hazeGlass(
                                 input = HazeInput.Sources(hazeState),
                                 style = circleGlassStyle,
@@ -795,61 +807,32 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (!showShizukuPage) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(top = 70.dp, end = 20.dp)
-                ) {
-                    AnimatedVisibility(
-                        visible = menuExpanded,
-                        enter = fadeIn(animationSpec = tween(170)) +
-                            expandVertically(expandFrom = Alignment.Top,
-                                animationSpec = tween(390, easing = FastOutSlowInEasing)) +
-                            scaleIn(initialScale = 0.84f,
-                                transformOrigin = TransformOrigin(0.94f, 0f),
-                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 430f)),
-                        exit = fadeOut(animationSpec = tween(130)) +
-                            shrinkVertically(shrinkTowards = Alignment.Top,
-                                animationSpec = tween(250, easing = FastOutSlowInEasing)) +
-                            scaleOut(targetScale = 0.94f,
-                                transformOrigin = TransformOrigin(0.94f, 0f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(264.dp)
-                                .hazeGlass(
-                                    input = HazeInput.Sources(hazeState),
-                                    style = menuGlassStyle,
-                                    performanceMode = HazePerformanceMode.Quality
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("无线调试与 Shizuku") },
-                                    onClick = { menuExpanded = false; showShizukuPage = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("检测设备信息") },
-                                    onClick = { menuExpanded = false; onDiagnostics() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("检查 Root 通道") },
-                                    onClick = { menuExpanded = false; onRootCheck() }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("分享诊断报告") },
-                                    onClick = { menuExpanded = false; onShare() }
-                                )
+            if (!showShizukuPage && menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize().zIndex(20f),
+                    factory = { context -> GlassMorphMenuView(context) },
+                    update = { glassMenu ->
+                        glassMenu.configure(
+                            RectF(
+                                menuAnchorBounds.left,
+                                menuAnchorBounds.top,
+                                menuAnchorBounds.right,
+                                menuAnchorBounds.bottom
+                            ),
+                            menuExpanded,
+                            darkTheme
+                        ) { selected ->
+                            menuExpanded = false
+                            when (selected) {
+                                0 -> showShizukuPage = true
+                                1 -> onDiagnostics()
+                                2 -> onRootCheck()
+                                3 -> onShare()
                             }
                         }
-                    }
-                }
+                    },
+                    onRelease = { it.dispose() }
+                )
             }
         }
     }
