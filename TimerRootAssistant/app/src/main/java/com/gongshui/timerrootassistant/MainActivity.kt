@@ -2,6 +2,8 @@ package com.gongshui.timerrootassistant
 
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.content.Intent
@@ -67,6 +69,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazePerformanceMode
@@ -96,6 +99,8 @@ class MainActivity : ComponentActivity() {
     private val rootController by lazy { RootController(this) }
     private var showRootTerminal by mutableStateOf(false)
     private var adbPort by mutableStateOf<Int?>(null)
+    private var deviceName by mutableStateOf<String?>(null)
+    private val deviceNamePermissionRequestCode = 1002
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         runOnUiThread { refreshShizukuStatus() }
@@ -128,6 +133,7 @@ class MainActivity : ComponentActivity() {
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = loadAdbPort()
+        deviceName = resolveDisplayDeviceName()
         setContent {
             var darkTheme by remember {
                 mutableStateOf(
@@ -659,12 +665,14 @@ class MainActivity : ComponentActivity() {
                                 "GsRoot",
                                 color = ink,
                                 style = MaterialTheme.typography.headlineMedium,
+                                fontSize = 30.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 "系统工具 · 设备管理",
                                 color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 13.sp
                             )
                         }
                     }
@@ -765,7 +773,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
                             val center=Offset(size.width/2f,size.height/2f)
-                            val radius=1.65.dp.toPx()
+                            val radius=1.9.dp.toPx()
                             val gap=5.2.dp.toPx()
                             for(dot in -1..1) drawCircle(ink,radius,Offset(center.x+dot*gap,center.y))
                         }
@@ -831,10 +839,12 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=resolveDisplayDeviceName(),
-                            deviceType=if(resources.configuration.smallestScreenWidthDp>=600) "平板" else "手机",
-                            androidVersion=Build.VERSION.RELEASE ?: "未知",
-                            manufacturer=Build.MANUFACTURER?.replaceFirstChar { it.uppercase(Locale.getDefault()) } ?: "未知",
+                            deviceName=deviceName.orEmpty(),
+                            kernelVersion=readProperty("os.version"),
+                            androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
+                            rootStatus=if(rootController.rootReady) "已连接" else "未连接",
+                            shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未连接",
+                            onDeviceNameRequest={ confirmDeviceNameAccess() },
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
                             onToggleTheme={
                                 val decorView=window.decorView
@@ -1304,17 +1314,57 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun resolveDisplayDeviceName(): String {
-        val tablet = resources.configuration.smallestScreenWidthDp >= 600
-        val fallback = if (tablet) "我的平板" else "我的手机"
-        val candidate = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
-            ?.takeIf { it.isNotBlank() }
-            ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
-            ?: return fallback
-        // OEM defaults often expose raw product/model identifiers. Prefer a readable
-        // Chinese device label unless the owner has explicitly named the device.
-        val looksLikeModel = candidate.matches(Regex("^[A-Za-z0-9._-]{4,}$"))
-        return if (looksLikeModel) fallback else candidate.take(18)
+    private fun resolveDisplayDeviceName(): String? {
+        val candidates = mutableListOf<String?>(
+            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME),
+            Settings.Secure.getString(contentResolver, "bluetooth_name")
+        )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
+            candidates += runCatching { BluetoothAdapter.getDefaultAdapter()?.name }.getOrNull()
+        }
+        return candidates.firstNotNullOfOrNull { raw ->
+            raw?.trim()?.takeIf { name ->
+                name.isNotBlank() &&
+                    !name.equals(Build.MODEL, ignoreCase = true) &&
+                    !name.matches(Regex("^[A-Za-z0-9._-]{4,}$"))
+            }?.take(24)
+        }
+    }
+
+    private fun confirmDeviceNameAccess() {
+        val current = deviceName
+        if (!current.isNullOrBlank()) {
+            showMessage("设备名称", "当前设备名称：$current")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("读取真实设备名称")
+            .setMessage("GsRoot 需要获得蓝牙连接权限，才能向系统读取你设置的设备名称。此操作不会扫描附近设备，也不会连接其他设备。是否继续？")
+            .setNegativeButton("暂不授权", null)
+            .setPositiveButton("继续") { _, _ ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), deviceNamePermissionRequestCode)
+                } else {
+                    deviceName = resolveDisplayDeviceName()
+                    if (deviceName.isNullOrBlank()) showMessage("暂时无法读取", "系统没有向 GsRoot 提供可读取的自定义设备名称。")
+                }
+            }
+            .show()
+    }
+
+    @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == deviceNamePermissionRequestCode) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                deviceName = resolveDisplayDeviceName()
+                if (deviceName.isNullOrBlank()) showMessage("暂时无法读取", "权限已允许，但系统没有提供自定义设备名称。")
+            } else {
+                showMessage("未获得授权", "你没有授权读取设备名称。GsRoot 不会显示虚构的设备名称。")
+            }
+        }
     }
 
     private fun shareRootReport() {
