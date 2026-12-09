@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PathMeasure
+import android.view.animation.PathInterpolator
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -56,6 +58,18 @@ internal class GlassMenuContent(
   private val iconMatrix = Matrix()
   private val iconPath = Path()
   private var reservesCheck = false
+  private var iconElapsed = 0f
+  private val iconStartTimes = HashMap<Int, Float>()
+  private val iconEasing = PathInterpolator(.25f, .8f, .25f, 1f)
+
+  fun advanceIconAnimation(seconds: Float): Boolean {
+    iconElapsed += seconds
+    return rows.any { row -> GlassIcons.isAnimated(row.item.icon) && iconElapsed < (iconStartTimes[row.index] ?: row.index * .08f) + .8f }
+  }
+
+  fun replayIcon(rowIndex: Int) {
+    iconStartTimes[rowIndex] = iconElapsed
+  }
 
   var rows: List<GlassRow> = emptyList()
     private set
@@ -195,7 +209,11 @@ internal class GlassMenuContent(
         if (slot != null) {
           drawIconView(canvas, slot, center, centerY, alpha)
         } else {
-          drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
+          if (GlassIcons.isAnimated(row.item.icon)) {
+            drawAnimatedIcon(canvas, row.item.icon!!, center, centerY, Metrics.IconSize, color, row.index)
+          } else {
+            drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
+          }
         }
       }
       titlePaint.color = color
@@ -228,6 +246,47 @@ internal class GlassMenuContent(
     canvas.translate(centerX - view.width / 2f, centerY - view.height / 2f)
     view.draw(canvas)
     canvas.restoreToCount(save)
+  }
+
+  private fun drawAnimatedIcon(
+    canvas: Canvas, name: String, centerX: Float, centerY: Float,
+    size: Float, color: Int, rowIndex: Int,
+  ) {
+    val start = iconStartTimes[rowIndex] ?: rowIndex * .08f
+    val age = iconElapsed - start
+    val pixels = size * density
+    val scale = pixels / 24f
+    iconMatrix.setScale(scale, scale)
+    iconMatrix.postTranslate(centerX - pixels / 2f, centerY - pixels / 2f)
+    for (element in GlassIcons.animatedStrokes(name)) {
+      if (element.dot) {
+        val dotAge = age - .3f
+        if (dotAge < 0f) continue
+        val alpha = ((dotAge / .35f).coerceIn(0f, 1f) * 255f).toInt()
+        if (alpha == 0) continue
+        element.path.transform(iconMatrix, iconPath)
+        strokePaint.color = color
+        strokePaint.alpha = alpha
+        strokePaint.strokeWidth = 1.4f * density
+        canvas.drawPath(iconPath, strokePaint)
+        strokePaint.alpha = 255
+      } else {
+        val raw = ((age - .032f) / (.8f - .032f)).coerceIn(0f, 1f)
+        if (raw <= 0f) continue
+        val progress = iconEasing.getInterpolation(raw)
+        val transformed = Path()
+        element.path.transform(iconMatrix, transformed)
+        val measure = PathMeasure(transformed, false)
+        val total = measure.length
+        if (total <= 0f) continue
+        val visible = total * progress
+        val segment = Path()
+        measure.getSegment(0f, visible.coerceAtMost(total), segment, true)
+        strokePaint.color = color
+        strokePaint.strokeWidth = 1.4f * density
+        canvas.drawPath(segment, strokePaint)
+      }
+    }
   }
 
   private fun drawIcon(
