@@ -34,7 +34,7 @@ internal object SunMoonMorph {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       this.color = color
       style = Paint.Style.STROKE
-      strokeWidth = 1.65f
+      strokeWidth = 1.72f
       strokeCap = Paint.Cap.ROUND
       strokeJoin = Paint.Join.ROUND
     }
