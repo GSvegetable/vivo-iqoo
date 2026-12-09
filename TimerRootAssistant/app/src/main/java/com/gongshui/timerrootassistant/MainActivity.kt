@@ -197,6 +197,8 @@ class MainActivity : ComponentActivity() {
         runCatching { Shizuku.addBinderDeadListener(binderDeadListener) }
         runCatching { Shizuku.addRequestPermissionResultListener(permissionResultListener) }
         refreshShizukuStatus()
+        // Use Android's native runtime permission sheet immediately on launch.
+        requestDeviceNamePermissionIfNeeded()
     }
 
     @Composable
@@ -847,7 +849,7 @@ class MainActivity : ComponentActivity() {
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
                             shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未连接",
-                            onDeviceNameRequest={ confirmDeviceNameAccess() },
+                            onDeviceNameRequest={ requestDeviceNamePermissionIfNeeded() },
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
                             onToggleTheme={
                                 val decorView=window.decorView
@@ -901,6 +903,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         runCatching { refreshShizukuStatus() }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
+            deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
+        }
     }
 
     override fun onDestroy() {
@@ -1334,26 +1340,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun confirmDeviceNameAccess() {
-        val current = deviceName
-        if (!current.isNullOrBlank()) {
-            showMessage("设备名称", "当前设备名称：$current")
-            return
+    private fun requestDeviceNamePermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            // Do not show an app-owned explanation dialog; Android owns the permission prompt.
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), deviceNamePermissionRequestCode)
+        } else {
+            deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
         }
-        AlertDialog.Builder(this)
-            .setTitle("读取真实设备名称")
-            .setMessage("GsRoot 需要获得蓝牙连接权限，才能向系统读取你设置的设备名称。此操作不会扫描附近设备，也不会连接其他设备。是否继续？")
-            .setNegativeButton("暂不授权", null)
-            .setPositiveButton("继续") { _, _ ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), deviceNamePermissionRequestCode)
-                } else {
-                    deviceName = resolveDisplayDeviceName()
-                    if (deviceName.isNullOrBlank()) showMessage("暂时无法读取", "系统没有向 GsRoot 提供可读取的自定义设备名称。")
-                }
-            }
-            .show()
     }
 
     @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
@@ -1364,7 +1358,7 @@ class MainActivity : ComponentActivity() {
                 deviceName = resolveDisplayDeviceName()
                 if (deviceName.isNullOrBlank()) showMessage("暂时无法读取", "权限已允许，但系统没有提供自定义设备名称。")
             } else {
-                showMessage("未获得授权", "你没有授权读取设备名称。GsRoot 不会显示虚构的设备名称。")
+                deviceName = null
             }
         }
     }
