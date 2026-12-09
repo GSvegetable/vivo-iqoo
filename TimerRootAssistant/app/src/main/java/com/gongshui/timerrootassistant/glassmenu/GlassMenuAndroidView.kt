@@ -153,7 +153,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        iconPaint.style=Paint.Style.FILL
        val centerX=width*.5f
        val centerY=height*.5f
-       val radius=1.7f*density
+       val radius=.85f*density
        val gap=6.8f*density
        iconPaint.color=Color.BLACK
        for(i in -1..1) c.drawCircle(centerX+i*gap,centerY,radius,iconPaint)
