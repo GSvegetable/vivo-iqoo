@@ -63,6 +63,8 @@ internal class GlassMenuSession(
   private var touchInside = false
   private var animating = true
   private var dismissOnUp = false
+  private var touchMoved = false
+  private var scrubSelectionMode = false
   private val availableWidth: Float
   private val maximumHeight: Float
   private val opensAbove: Boolean
@@ -97,7 +99,7 @@ internal class GlassMenuSession(
     }.coerceIn(margin, max(windowWidth - width - margin, margin))
     val roomBelow = bottom - source.top
     val roomAbove = source.bottom - top
-    opensAbove = roomBelow < height && roomAbove > roomBelow
+    opensAbove = anchor.openDirection != "down" && roomBelow < height && roomAbove > roomBelow
     val menuTop = (if (opensAbove) source.bottom - height else source.top)
       .coerceIn(top, max(bottom - height, top))
     target.set(left, menuTop, left + width, menuTop + height)
@@ -216,10 +218,13 @@ internal class GlassMenuSession(
     val zoom = frame.contentZoom
     rows.setPivotX(0f)
     rows.setPivotY(0f)
-    rows.setScaleX(shown.width() / width * zoom)
-    rows.setScaleY(shown.height() / height * zoom)
-    rows.setTranslationX(shown.left + shown.width() * .5f * (1f - zoom))
-    rows.setTranslationY(shown.top + shown.height() * .5f * (1f - zoom))
+    // Keep glyphs proportional throughout the morph: independent X/Y scaling
+    // visibly squashes menu typography when a round trigger becomes a tall plate.
+    val uniformScale = min(shown.width() / width, shown.height() / height) * zoom
+    rows.setScaleX(uniformScale)
+    rows.setScaleY(uniformScale)
+    rows.setTranslationX(shown.centerX() - width * uniformScale * .5f)
+    rows.setTranslationY(shown.centerY() - height * uniformScale * .5f)
     rows.setAlpha(frame.rowsOpacity)
     // Keep menu typography crisp on OEM GPU pipelines. The glass plate and
     // liquid morph remain animated; blurring the text RenderNode caused sporadic
@@ -338,12 +343,14 @@ internal class GlassMenuSession(
 
   fun beginScrub(x: Float, y: Float) {
     touchInside = true
-    dismissOnUp = true
+    dismissOnUp = false
+    touchMoved = false
+    scrubSelectionMode = true
     touchStartX = x
     touchStartY = y
     touchStartScroll = scroll
     scrolling = false
-    highlight(null, immediate = true)
+    highlight(rowFor(x, y), immediate = true)
   }
 
   fun onTouch(event: MotionEvent) {
@@ -353,6 +360,8 @@ internal class GlassMenuSession(
       MotionEvent.ACTION_DOWN -> {
         touchInside = target.contains(x, y)
         dismissOnUp = !touchInside
+        touchMoved = false
+        scrubSelectionMode = false
         touchStartX = x
         touchStartY = y
         touchStartScroll = scroll
@@ -363,10 +372,15 @@ internal class GlassMenuSession(
         }
       }
       MotionEvent.ACTION_MOVE -> {
+        val moved = abs(x - touchStartX) > 10f * density || abs(y - touchStartY) > 10f * density
+        if (moved) {
+          touchMoved = true
+          dismissOnUp = false
+        }
         if (!touchInside) return
         dismissOnUp = false
         val dy = y - touchStartY
-        if (maximumScroll > 0f && (scrolling || abs(dy) > 10f * density)) {
+        if (!scrubSelectionMode && maximumScroll > 0f && (scrolling || abs(dy) > 10f * density)) {
           if (!scrolling) {
             highlight(null, immediate = false)
             jelly.releaseDrag()
@@ -382,15 +396,19 @@ internal class GlassMenuSession(
       }
       MotionEvent.ACTION_UP -> {
         jelly.release()
-        val row = content.rowAt(x - target.left, y - target.top + scroll)
+        val row = if (scrubSelectionMode) rowFor(x, y)
+          else content.rowAt(x - target.left, y - target.top + scroll)
+        val wasScrubbing = scrubSelectionMode
+        scrubSelectionMode = false
         when {
-          dismissOnUp -> overlay.requestClose()
-          row != null && !scrolling -> select(row.index)
+          dismissOnUp && !touchMoved -> overlay.requestClose()
+          row != null && !scrolling && (wasScrubbing || !touchMoved) -> select(row.index)
           else -> highlight(null, immediate = false)
         }
       }
       MotionEvent.ACTION_CANCEL -> {
         jelly.release()
+        scrubSelectionMode = false
         highlight(null, immediate = false)
       }
     }
