@@ -66,7 +66,11 @@ class RootController(private val context: Context) {
 
     /** Starts the full flow. [port] is the local wireless debugging port. */
     fun start(port: Int) {
-        if (busy) return
+        if (busy || rootReady || sessionLive) return
+        if (needsReboot) {
+            phaseDetail = "上次运行留下了需要重启清理的内核状态。请先重启设备，再重新尝试。"
+            return
+        }
         busy = true
         reset()
         executor.execute {
@@ -259,8 +263,17 @@ class RootController(private val context: Context) {
         appendReport(target.output.trim())
         appendReport(selfcheck.output.trim())
         appendReport("")
-        if (target.exitCode != 0 || !target.output.contains("protocol=${RootPayload.APP_PROTOCOL}")) {
-            fail("内核 profile 自检未通过，未执行利用。请把报告发回。")
+        val selfcheckFailed = selfcheck.exitCode != 0 ||
+            selfcheck.output.isBlank() ||
+            Regex("(?im)^.*\\b(FAIL|FAILED|ERROR|MISMATCH)\\b.*$").containsMatchIn(selfcheck.output)
+        if (target.exitCode != 0 ||
+            !target.output.contains("protocol=${RootPayload.APP_PROTOCOL}") ||
+            selfcheckFailed
+        ) {
+            fail(
+                "内核 profile 自检未通过（target=" + target.exitCode +
+                    ", selfcheck=" + selfcheck.exitCode + "），未执行利用。请把报告发回。"
+            )
             return
         }
 
@@ -402,6 +415,14 @@ class RootController(private val context: Context) {
             appendReport("[设备端日志尾部]")
             appendReport(log)
         }
+        // A failed attempt must not leave stale ADB control or exploit streams
+        // alive; the next attempt starts from a clean transport state.
+        runCatching { exploitSession?.close() }
+        runCatching { deploySession?.close() }
+        exploitSession = null
+        exploitShell = null
+        deploySession = null
+        deployShell = null
         post {
             phase = Phase.FAILED
             phaseTitle = "未完成"

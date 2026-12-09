@@ -49,7 +49,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
           # AGP resolves compileSdk 37 via the canonical android-37 directory.
           # The SDK repository currently publishes API 37.0 under android-37.0.
           if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
@@ -136,7 +136,7 @@ jobs:
           set -euo pipefail
           APK="TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='17' versionName='0.5.5-dev1'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='18' versionName='0.5.6-dev1'"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'GsRoot'"
           entries="$(unzip -Z1 "$APK")"
           grep -Fxq "lib/arm64-v8a/libadb.so" <<< "$entries"

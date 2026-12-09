@@ -252,6 +252,7 @@ class MainActivity : ComponentActivity() {
         }
         var showShizukuPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
+        val displayDeviceName = this@MainActivity.deviceName.orEmpty()
         val pageBackground by animateColorAsState(
             if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
             animationSpec = tween(620), label = "page-background"
@@ -454,7 +455,7 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Reserve the exact space occupied by the pinned brand + glass controls.
-                    Spacer(Modifier.height(cutoutTopInset + 150.dp))
+                    Spacer(Modifier.height(cutoutTopInset + 172.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -629,7 +630,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Text(
-                        "GsRoot 0.5.5-dev1 · Shizuku 身份以实际检测结果为准",
+                        "GsRoot 0.5.6-dev1 · Shizuku 身份以实际检测结果为准",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 18.dp),
@@ -642,7 +643,24 @@ class MainActivity : ComponentActivity() {
 
             // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage) {
-                val displayDeviceName = this@MainActivity.deviceName.orEmpty()
+                // Fixed silver header: independent from the day/night color scheme.
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(cutoutTopInset + 184.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFFE7EAED),
+                                    Color(0xFFD2D6DB),
+                                    Color(0xFFBFC5CC).copy(alpha = 0.92f),
+                                    Color(0xFFBFC5CC).copy(alpha = 0.34f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -653,28 +671,20 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(76.dp * (1f - titleCollapseProgress))
+                            .height(92.dp * (1f - titleCollapseProgress))
                             .graphicsLayer {
                                 alpha = 1f - titleCollapseProgress
                                 translationY = -10.dp.toPx() * titleCollapseProgress
                             },
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                "GsRoot",
-                                color = ink,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "系统工具 · 设备管理",
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 13.sp
-                            )
-                        }
+                        Text(
+                            "GsRoot",
+                            color = Color(0xFF252A30),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     Row(
                         modifier = Modifier
@@ -711,7 +721,7 @@ class MainActivity : ComponentActivity() {
                             val stroke=1.8.dp.toPx()
                             val progress=themeIconProgress.coerceIn(0f,1f)
                             if(progress<.999f) {
-                                val moonY=c.y+progress*r*.48f
+                                val moonY=c.y+progress*r*.48f+1.2.dp.toPx()
                                 val moon=Path().apply {
                                     moveTo(c.x+r*.16f,moonY-r*.86f)
                                     cubicTo(c.x-r*.92f,moonY-r*.70f,c.x-r*.92f,moonY+r*.70f,c.x+r*.16f,moonY+r*.86f)
@@ -757,7 +767,7 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
                                 color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
+                                style=MaterialTheme.typography.titleSmall,fontSize=13.sp,fontWeight=FontWeight.Normal,maxLines=1,
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
@@ -844,9 +854,12 @@ class MainActivity : ComponentActivity() {
                             deviceName=displayDeviceName,
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
-                            rootStatus=if(rootController.rootReady) "已连接" else "未连接",
-                            shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未连接",
-                            onDeviceNameRequest={ confirmDeviceNameAccess() },
+                            rootStatus=if(rootController.rootReady) "已获取" else "未获取",
+                            shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未获取",
+                            onDeviceSelect={ selected ->
+                                if (selected == 3) showShizukuPage = true
+                                else openDeviceSettings(selected)
+                            },
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
                             onToggleTheme={
                                 val decorView=window.decorView
@@ -1124,20 +1137,56 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openWirelessDebuggingSettings() {
-        val intents = listOf(
-            Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS"),
-            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
-        )
-        for (intent in intents) {
-            try {
-                startActivity(intent)
-                return
-            } catch (_: Exception) {
-                // Try the next system settings entry.
+    private fun openDeviceSettings(index: Int) {
+        when (index) {
+            0, 1 -> {
+                val opened = runCatching {
+                    startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                }.isSuccess
+                if (!opened) runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             }
+            2 -> {
+                val rootManagers = listOf(
+                    "com.topjohnwu.magisk",
+                    "me.weishu.kernelsu",
+                    "me.bmax.apatch",
+                    "com.sukisu.ultra"
+                )
+                val managerIntent = rootManagers.firstNotNullOfOrNull { packageName ->
+                    packageManager.getLaunchIntentForPackage(packageName)
+                }
+                if (managerIntent != null) {
+                    runCatching { startActivity(managerIntent) }.onFailure {
+                        showMessage("无法打开 Root 管理器", "请从桌面手动打开设备上已安装的 Root 管理器。")
+                    }
+                } else {
+                    showMessage(
+                        "Root 权限管理",
+                        "Android 没有统一的 Root 权限设置页面。这里将打开系统安全设置；具体应用授权请在设备已安装的 Magisk、KernelSU 或 APatch 管理器中查看。"
+                    )
+                    runCatching { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+                }
+            }
+            else -> openWirelessDebuggingSettings()
         }
-        showMessage("无法直接打开设置", "请在系统设置中搜索“开发者选项”或“无线调试”。")
+    }
+
+    private fun openWirelessDebuggingSettings() {
+        // Prefer the OEM's dedicated wireless-debugging page. Android does not expose
+        // a supported API for scrolling or tapping inside another app's Settings UI.
+        val direct = Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS")
+        if (runCatching { startActivity(direct) }.isSuccess) return
+
+        if (runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+            }.isSuccess) {
+            showMessage(
+                "已打开开发者选项",
+                "当前系统没有提供无线调试的独立跳转入口。请在开发者选项中向下找到“无线调试”；GsRoot 不会模拟点击或擅自修改系统设置。"
+            )
+            return
+        }
+        showMessage("无法直接打开设置", "请在系统设置中搜索“无线调试”或“开发者选项”。")
     }
 
     private fun requestShizukuPermission() {
@@ -1169,7 +1218,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.5.5-dev1")
+        appendReportLine("GsRoot 0.5.6-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
@@ -1357,7 +1406,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == deviceNamePermissionRequestCode) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
