@@ -72,8 +72,8 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         onSelect = select
         onDismiss = dismiss
         val left = (trigger.right - menuWidth).coerceIn(12f * density, max(width - menuWidth - 12f * density, 12f * density))
-        val top = trigger.bottom + 9f * density
-        menu.set(left, top, left + menuWidth, top + menuHeight)
+        val top = trigger.top
+        menu.set(left, top, left + menuWidth, top + trigger.height() + menuHeight)
         if (open != expanded) {
             expanded = open
             if (open) {
@@ -113,7 +113,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         val source = bitmapShader ?: return
         val t = progress
         val left = trigger.right - menuWidth
-        val target = RectF(left, trigger.bottom + 9f * density, left + menuWidth, trigger.bottom + 9f * density + menuHeight)
+        val target = RectF(left, trigger.top, left + menuWidth, trigger.top + trigger.height() + menuHeight)
         live.set(
             trigger.left + (target.left - trigger.left) * t,
             trigger.top + (target.top - trigger.top) * t,
@@ -142,7 +142,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
             textPaint.alpha = alpha
             iconPaint.alpha = alpha
             labels.forEachIndexed { index, label ->
-                val cy = live.top + 9f * density + rowHeight * (index + .5f)
+                val cy = live.top + trigger.height() + 9f * density + rowHeight * (index + .5f)
                 canvas.drawText(label, live.left + 56f * density, cy + 5f * density, textPaint)
                 drawMenuIcon(canvas, index, live.left + 29f * density, cy)
                 if (index < labels.lastIndex) {
@@ -199,7 +199,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         if (!expanded || progress < .92f) return false
         if (event.actionMasked == MotionEvent.ACTION_UP) {
             if (menu.contains(event.x, event.y)) {
-                val row = ((event.y - menu.top - 9f * density) / rowHeight).toInt()
+                val row = ((event.y - menu.top - trigger.height() - 9f * density) / rowHeight).toInt()
                 if (row in labels.indices) onSelect?.invoke(row)
             } else {
                 expanded = false
