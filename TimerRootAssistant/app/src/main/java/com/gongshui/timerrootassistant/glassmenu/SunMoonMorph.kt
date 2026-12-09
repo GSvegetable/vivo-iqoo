@@ -1,11 +1,9 @@
 package com.gongshui.timerrootassistant.glassmenu
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -18,7 +16,7 @@ import kotlin.math.sqrt
  * Progress 0 = sun, progress 1 = crescent moon.
  */
 internal object SunMoonMorph {
-  private const val D = PI.toFloat() / 180f
+  private const val D = 0.017453292519943295f
   private data class Star(val x: Float, val y: Float, val arm: Float, val base: Float)
 
   private val stars = listOf(
