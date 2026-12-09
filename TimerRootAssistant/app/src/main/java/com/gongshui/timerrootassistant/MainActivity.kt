@@ -246,6 +246,24 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val circleGlassStyle = remember {
+            GlassStyle.clear.then {
+                shape(CircleShape)
+                optics(
+                    GlassOptics.clear.copy(
+                        blurRadius = OpticalSizeValue.Fixed(3.dp),
+                        refractionStrength = 0.92f,
+                        refractionDisplacement = 52.dp
+                    )
+                )
+                specularIntensity(0.24f)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0.28f, 0.72.dp, 0.24f)
+                chromaticAberrationStrength(0.17f)
+                chromaMultiplier(1.05f)
+            }
+        }
+
         Box(
             Modifier
                 .fillMaxSize()
@@ -602,7 +620,7 @@ class MainActivity : ComponentActivity() {
                             }
                             .hazeGlass(
                                 input = HazeInput.Sources(hazeState),
-                                style = menuGlassStyle,
+                                style = circleGlassStyle,
                                 performanceMode = HazePerformanceMode.Quality
                             )
                             .clickable { themeRevealKey++; onToggleTheme() },
@@ -647,7 +665,7 @@ class MainActivity : ComponentActivity() {
                             .size(46.dp)
                             .hazeGlass(
                                 input = HazeInput.Sources(hazeState),
-                                style = menuGlassStyle,
+                                style = circleGlassStyle,
                                 performanceMode = HazePerformanceMode.Quality
                             )
                             .clickable { menuExpanded = !menuExpanded },
