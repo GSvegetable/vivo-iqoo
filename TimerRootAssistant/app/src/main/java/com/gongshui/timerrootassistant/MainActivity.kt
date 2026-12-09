@@ -101,12 +101,15 @@ class MainActivity : ComponentActivity() {
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = loadAdbPort()
         setContent {
-            val dark = isSystemInDarkTheme()
-            val colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-            } else {
-                if (dark) darkColorScheme() else lightColorScheme()
-            }
+            val colors = lightColorScheme(
+                primary = Color(0xFF007AFF),
+                onPrimary = Color.White,
+                background = Color(0xFFF2F2F7),
+                onBackground = Color(0xFF1C1C1E),
+                surface = Color.White,
+                onSurface = Color(0xFF1C1C1E),
+                onSurfaceVariant = Color(0xFF6B6B73)
+            )
             MaterialTheme(colorScheme = colors) {
                 if (showRootTerminal) {
                     RootTerminalScreen(
