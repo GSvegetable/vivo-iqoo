@@ -50,7 +50,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private var contentKind="menu"
  private var contentLabel=""
  private var isMenuTrigger=true
- private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=14f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
+ private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=13f*density; typeface=Typeface.create("sans-serif",Typeface.NORMAL) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
  private var lastThemeDark:Boolean?=null
@@ -207,7 +207,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        if(progress<.999f) {
          iconPaint.alpha=((1f-progress)*255f).toInt()
          iconPaint.style=Paint.Style.FILL
-         val moonY=cy+progress*r*.48f
+         val moonY=cy+progress*r*.48f+1.2f*density
          val moon=Path().apply {
            moveTo(cx+r*.16f,moonY-r*.86f)
            cubicTo(cx-r*.92f,moonY-r*.70f,cx-r*.92f,moonY+r*.70f,cx+r*.16f,moonY+r*.86f)
