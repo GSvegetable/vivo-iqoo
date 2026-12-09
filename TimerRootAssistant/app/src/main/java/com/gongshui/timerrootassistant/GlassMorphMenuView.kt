@@ -46,6 +46,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
     private var shader: RuntimeShader? = null
     private var bitmapShader: BitmapShader? = null
     private var expanded = false
+    private var capturingBackdrop = false
     private var dark = true
     private var progress = 0f
     private var velocity = 0f
@@ -105,6 +106,11 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
             velocity = 0f
             invalidate()
         }
+    }
+
+    override fun draw(canvas: Canvas) {
+        if (capturingBackdrop) return
+        super.draw(canvas)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -181,8 +187,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
             backdrop = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             bitmapShader = BitmapShader(backdrop!!, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         }
-        val old = visibility
-        visibility = INVISIBLE
+        capturingBackdrop = true
         try {
             val c = Canvas(backdrop!!)
             val rootLocation = IntArray(2)
@@ -195,7 +200,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
             )
             root.draw(c)
         } finally {
-            visibility = old
+            capturingBackdrop = false
         }
     }
 
