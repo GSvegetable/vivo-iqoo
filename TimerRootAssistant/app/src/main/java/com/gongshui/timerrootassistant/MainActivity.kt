@@ -4,8 +4,6 @@ import com.gongshui.timerrootassistant.glassmenu.SunMoonMorph
 
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
-import android.Manifest
-import android.bluetooth.BluetoothAdapter
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.content.Intent
@@ -103,8 +101,6 @@ class MainActivity : ComponentActivity() {
     private var showRootTerminal by mutableStateOf(false)
     private var adbPort by mutableStateOf<Int?>(null)
     private var deviceName by mutableStateOf<String?>(null)
-    private var deviceNamePermissionGranted by mutableStateOf(false)
-    private val deviceNamePermissionRequestCode = 1002
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         runOnUiThread { refreshShizukuStatus() }
@@ -137,8 +133,7 @@ class MainActivity : ComponentActivity() {
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = runCatching { loadAdbPort() }.getOrNull()
-        deviceNamePermissionGranted = hasDeviceNamePermission()
-        deviceName = if (deviceNamePermissionGranted) runCatching { resolveDisplayDeviceName() }.getOrNull() else null
+        deviceName = resolveDisplayDeviceName()
         setContent {
             var darkTheme by remember {
                 mutableStateOf(
@@ -202,8 +197,6 @@ class MainActivity : ComponentActivity() {
         runCatching { Shizuku.addBinderDeadListener(binderDeadListener) }
         runCatching { Shizuku.addRequestPermissionResultListener(permissionResultListener) }
         refreshShizukuStatus()
-        // Use Android's native runtime permission sheet immediately on launch.
-        requestDeviceNamePermissionIfNeeded()
     }
 
     @Composable
@@ -829,12 +822,12 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=this@MainActivity.deviceName ?: if (this@MainActivity.deviceNamePermissionGranted) "设备名称暂不可用" else "",
+                            deviceName=this@MainActivity.deviceName ?: Build.MODEL,
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
                             shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未连接",
-                            onDeviceNameRequest={ requestDeviceNamePermissionIfNeeded() },
+                            onDeviceNameRequest={},
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
                             onToggleTheme={
                                 val decorView=window.decorView
@@ -888,8 +881,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         runCatching { refreshShizukuStatus() }
-        deviceNamePermissionGranted = hasDeviceNamePermission()
-        deviceName = if (deviceNamePermissionGranted) runCatching { resolveDisplayDeviceName() }.getOrNull() else null
+        deviceName = resolveDisplayDeviceName()
     }
 
     override fun onDestroy() {
@@ -1305,48 +1297,13 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun resolveDisplayDeviceName(): String? {
-        val candidates = mutableListOf<String?>(
-            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME),
-            Settings.Secure.getString(contentResolver, "bluetooth_name")
-        )
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
-            candidates += runCatching { BluetoothAdapter.getDefaultAdapter()?.name }.getOrNull()
-        }
-        return candidates.firstNotNullOfOrNull { raw ->
-            raw?.trim()?.takeIf { name ->
-                name.isNotBlank() &&
-                    !name.equals(Build.MODEL, ignoreCase = true)
-            }?.take(24)
-        }
-    }
-
-    private fun hasDeviceNamePermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-
-    private fun requestDeviceNamePermissionIfNeeded() {
-        deviceNamePermissionGranted = hasDeviceNamePermission()
-        if (!deviceNamePermissionGranted) {
-            // Do not show an app-owned explanation dialog; Android owns the permission prompt.
-            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), deviceNamePermissionRequestCode)
-        } else {
-            deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
-        }
-    }
-
-    @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == deviceNamePermissionRequestCode) {
-            deviceNamePermissionGranted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
-            if (deviceNamePermissionGranted) {
-                deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
-            } else {
-                deviceName = null
-            }
-        }
+    // Display the user-visible device name only. No Bluetooth permission or
+    // compatibility checks are needed for this label.
+    private fun resolveDisplayDeviceName(): String {
+        val systemName = runCatching {
+            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+        }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        return (systemName ?: Build.MODEL ?: Build.DEVICE).take(32)
     }
 
     private fun shareRootReport() {
