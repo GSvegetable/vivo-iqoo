@@ -824,7 +824,6 @@ class MainActivity : ComponentActivity() {
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
                             deviceName=this@MainActivity.deviceName ?: resolveDisplayDeviceName(),
-                            deviceModel=Build.MODEL,
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
@@ -1302,18 +1301,30 @@ class MainActivity : ComponentActivity() {
     // Display the user-visible device name only. No Bluetooth permission or
     // compatibility checks are needed for this label.
     private fun resolveDisplayDeviceName(): String {
+        // Prefer the name the owner assigned in Android Settings.
         val systemName = runCatching {
             Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
         }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-        val brand = Build.BRAND?.trim().orEmpty()
-        val manufacturer = Build.MANUFACTURER?.trim().orEmpty()
-        val fallbackBrand = when {
-            brand.isNotEmpty() && !brand.equals(manufacturer, ignoreCase = true) -> "$manufacturer $brand"
-            brand.isNotEmpty() -> brand
-            manufacturer.isNotEmpty() -> manufacturer
+
+        val model = Build.MODEL?.trim().orEmpty()
+        val deviceCode = listOf(Build.DEVICE, Build.PRODUCT, model)
+            .map { it.trim().uppercase(Locale.ROOT) }
+        val marketingName = when {
+            deviceCode.any { it == "V2304A" } -> "iQOO 11S"
+            else -> null
+        }
+
+        // Some OEMs initialize DEVICE_NAME with the raw model code. Replace that
+        // default with the recognizable product name instead of showing the model twice.
+        val isRawModel = systemName != null && (
+            systemName.equals(model, ignoreCase = true) ||
+            deviceCode.any { systemName.equals(it, ignoreCase = true) }
+        )
+        return when {
+            systemName != null && !isRawModel -> systemName.take(32)
+            marketingName != null -> marketingName
             else -> "Android 设备"
         }
-        return (systemName ?: "$fallbackBrand 设备").take(32)
     }
 
     private fun shareRootReport() {
