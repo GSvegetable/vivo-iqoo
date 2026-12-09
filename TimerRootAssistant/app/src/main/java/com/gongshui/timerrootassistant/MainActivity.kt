@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
     private var showRootTerminal by mutableStateOf(false)
     private var adbPort by mutableStateOf<Int?>(null)
     private var deviceName by mutableStateOf<String?>(null)
+    private var deviceNamePermissionGranted by mutableStateOf(false)
     private val deviceNamePermissionRequestCode = 1002
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = runCatching { loadAdbPort() }.getOrNull()
+        deviceNamePermissionGranted = hasDeviceNamePermission()
         deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
         setContent {
             var darkTheme by remember {
@@ -844,7 +846,7 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=this@MainActivity.deviceName.orEmpty(),
+                            deviceName=this@MainActivity.deviceName ?: if (this@MainActivity.deviceNamePermissionGranted) "设备名称暂不可用" else "",
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
@@ -903,8 +905,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         runCatching { refreshShizukuStatus() }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
+        deviceNamePermissionGranted = hasDeviceNamePermission()
+        if (deviceNamePermissionGranted) {
             deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
         }
     }
@@ -1334,15 +1336,18 @@ class MainActivity : ComponentActivity() {
         return candidates.firstNotNullOfOrNull { raw ->
             raw?.trim()?.takeIf { name ->
                 name.isNotBlank() &&
-                    !name.equals(Build.MODEL, ignoreCase = true) &&
-                    !name.matches(Regex("^[A-Za-z0-9._-]{4,}$"))
+                    !name.equals(Build.MODEL, ignoreCase = true)
             }?.take(24)
         }
     }
 
+    private fun hasDeviceNamePermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
     private fun requestDeviceNamePermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+        deviceNamePermissionGranted = hasDeviceNamePermission()
+        if (!deviceNamePermissionGranted) {
             // Do not show an app-owned explanation dialog; Android owns the permission prompt.
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), deviceNamePermissionRequestCode)
         } else {
@@ -1354,7 +1359,8 @@ class MainActivity : ComponentActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == deviceNamePermissionRequestCode) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            deviceNamePermissionGranted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            if (deviceNamePermissionGranted) {
                 deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
             } else {
                 deviceName = null
