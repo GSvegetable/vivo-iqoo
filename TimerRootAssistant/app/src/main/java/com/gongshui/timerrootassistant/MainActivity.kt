@@ -711,7 +711,7 @@ class MainActivity : ComponentActivity() {
                                 } else Modifier),
                         contentAlignment=Alignment.Center
                     ) {
-                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(46.dp)) {
                             SunMoonMorph.draw(
                                 drawContext.canvas.nativeCanvas,
                                 size.width,
