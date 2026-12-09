@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = runCatching { loadAdbPort() }.getOrNull()
         deviceNamePermissionGranted = hasDeviceNamePermission()
-        deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
+        deviceName = if (deviceNamePermissionGranted) runCatching { resolveDisplayDeviceName() }.getOrNull() else null
         setContent {
             var darkTheme by remember {
                 mutableStateOf(
@@ -906,9 +906,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         runCatching { refreshShizukuStatus() }
         deviceNamePermissionGranted = hasDeviceNamePermission()
-        if (deviceNamePermissionGranted) {
-            deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
-        }
+        deviceName = if (deviceNamePermissionGranted) runCatching { resolveDisplayDeviceName() }.getOrNull() else null
     }
 
     override fun onDestroy() {
