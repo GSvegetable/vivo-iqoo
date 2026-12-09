@@ -205,7 +205,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
      }
      "device" -> {
        val available=(width-24f*density).coerceAtLeast(1f)
-       val text=TextUtils.ellipsize(contentLabel,labelPaint,available,TextUtils.TruncateAt.END)
+       val text=TextUtils.ellipsize(contentLabel,labelPaint,available,TextUtils.TruncateAt.END).toString()
        c.drawText(text,0,text.length,(width-labelPaint.measureText(text))/2f,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
      }
      else -> {
