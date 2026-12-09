@@ -66,7 +66,7 @@ class RemoteShell(private val session: AdbShellSession) {
         val begin = "__GS_BEGIN_${id}__"
         val end = "__GS_END_${id}__:"
         val payload = block +
-            "__GS_RC=\\$?; printf '" + begin + "\\n%s\\n" + end + "%s\\n' '' \"\\$__GS_RC\"\n"
+            "__GS_RC=\$?; printf '" + begin + "\\n%s\\n" + end + "%s\\n' '' \"\$__GS_RC\"\n"
         return await(id, begin, end, payload, timeoutMs)
     }
 
