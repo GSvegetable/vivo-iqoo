@@ -50,7 +50,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private var contentKind="menu"
  private var contentLabel=""
  private var isMenuTrigger=true
- private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=29f*density; typeface=Typeface.create("sans-serif",Typeface.BOLD) }
+ private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=87f*density; typeface=Typeface.create("sans-serif",Typeface.BOLD) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
  private var lastThemeDark:Boolean?=null
@@ -196,7 +196,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    val foreground=if(isDark()) Color.WHITE else Color.rgb(28,28,30)
    iconPaint.color=foreground; labelPaint.color=foreground
    val cx=width/2f; val cy=height/2f
-   iconPaint.strokeWidth=2.0f*density
+   iconPaint.strokeWidth=1.65f*density
    iconPaint.strokeCap=Paint.Cap.ROUND
    iconPaint.strokeJoin=Paint.Join.ROUND
    when(contentKind) {
@@ -205,8 +205,14 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
      }
      "device" -> {
        val available=(width-24f*density).coerceAtLeast(1f)
+       // Keep the requested 3x type height while fitting long device names
+       // into the narrow capsule; only horizontal advance is condensed.
+       val naturalScale=labelPaint.textScaleX
+       val naturalWidth=labelPaint.measureText(contentLabel)
+       labelPaint.textScaleX=if(naturalWidth>available) available/naturalWidth else 1f
        val text=TextUtils.ellipsize(contentLabel,labelPaint,available,TextUtils.TruncateAt.END).toString()
        c.drawText(text,0,text.length,(width-labelPaint.measureText(text))/2f,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
+       labelPaint.textScaleX=naturalScale
      }
      else -> {
        // Three small, evenly spaced circular dots.
