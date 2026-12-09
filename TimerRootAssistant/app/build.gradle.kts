@@ -10,8 +10,8 @@ android {
         applicationId = "com.gongshui.timerrootassistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.5.5-dev1"
+        versionCode = 18
+        versionName = "0.5.6-dev1"
         ndk { abiFilters += "arm64-v8a" }
     }
     sourceSets.getByName("main").jniLibs.srcDir(
