@@ -109,7 +109,12 @@ class MainActivity : ComponentActivity() {
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = loadAdbPort()
         setContent {
-            var darkTheme by remember { mutableStateOf(false) }
+            var darkTheme by remember {
+                mutableStateOf(
+                    getSharedPreferences("gsroot_preferences", MODE_PRIVATE)
+                        .getBoolean("dark_theme", false)
+                )
+            }
             val colors = if (darkTheme) darkColorScheme(
                 primary = Color(0xFF0A84FF),
                 onPrimary = Color.White,
@@ -151,7 +156,11 @@ class MainActivity : ComponentActivity() {
                         onShare = { shareReport() },
                         onStartRoot = { confirmRootFlow() },
                         darkTheme = darkTheme,
-                        onToggleTheme = { darkTheme = !darkTheme }
+                        onToggleTheme = {
+                            darkTheme = !darkTheme
+                            getSharedPreferences("gsroot_preferences", MODE_PRIVATE)
+                                .edit().putBoolean("dark_theme", darkTheme).apply()
+                        }
                     )
                 }
             }
