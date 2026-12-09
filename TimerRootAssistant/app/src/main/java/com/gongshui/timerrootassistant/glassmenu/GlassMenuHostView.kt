@@ -38,7 +38,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    device.openDirection="down"
    // Wide device panel: extend beyond the two circular controls on both sides.
    device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-40f).coerceIn(260f,420f)
-   val deviceLabel=deviceName.ifBlank { "请先授权" }
+   val deviceLabel=deviceName.ifBlank { "未知设备" }
    device.items=listOf(
      GlassMenuItemRecord(id="device-name",title="设备名称",subtitle=deviceLabel,icon="device"),
      GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="clock"),
