@@ -841,7 +841,7 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=displayDeviceName,
+                            deviceName=this@MainActivity.deviceName.orEmpty(),
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
@@ -1357,7 +1357,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == deviceNamePermissionRequestCode) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
