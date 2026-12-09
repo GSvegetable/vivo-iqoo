@@ -1,4 +1,5 @@
 package com.gongshui.timerrootassistant.glassmenu
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
@@ -49,6 +50,9 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=14f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
+ private var lastThemeDark:Boolean?=null
+ private var themeMorphProgress=0f
+ private var themeAnimator:ValueAnimator?=null
  private val gestureHandler=Handler(Looper.getMainLooper())
  private var longPressTriggered=false
  private var scrubbing=false
@@ -134,7 +138,24 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  }
  override fun performClick():Boolean { super.performClick(); return true }
  fun configure(dark:Boolean,kind:String,label:String,isMenu:Boolean,select:(GlassMenuItemRecord,Int)->Unit,openChange:(Boolean)->Unit,tap:(()->Unit)?=null) {
+   val previousThemeDark=lastThemeDark
    colorScheme=if(dark) "dark" else "light"; contentKind=kind; contentLabel=label
+   if(kind=="theme") {
+     val target=if(dark) 1f else 0f
+     if(previousThemeDark==null) themeMorphProgress=target
+     else if(previousThemeDark!=dark) {
+       themeAnimator?.cancel()
+       themeAnimator=ValueAnimator.ofFloat(themeMorphProgress,target).apply {
+         duration=520L
+         addUpdateListener {
+           themeMorphProgress=it.animatedValue as Float
+           invalidate(); overlay?.invalidate()
+         }
+         start()
+       }
+     }
+     lastThemeDark=dark
+   }
    isMenuTrigger=isMenu; onSelect=select; onOpenChange=openChange; onTap=tap
    isClickable=isMenu || tap!=null
    invalidate(); overlay?.invalidate()
@@ -175,24 +196,33 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    when(contentKind) {
      "theme" -> {
        val r=min(width,height)*.31f
-       if(isDark()) {
-         c.drawCircle(cx,cy,r*.34f,iconPaint)
-         for(i in 0..7) {
-           val a=Math.PI*i/4.0
-           val inner=r*.70f; val outer=r
-           c.drawLine(cx+kotlin.math.cos(a).toFloat()*inner,cy+kotlin.math.sin(a).toFloat()*inner,
-             cx+kotlin.math.cos(a).toFloat()*outer,cy+kotlin.math.sin(a).toFloat()*outer,iconPaint)
-         }
-       } else {
-         // A smooth crescent built from two cubic curves; rounded joins/caps keep
-         // the silhouette soft at every scale.
+       val progress=themeMorphProgress.coerceIn(0f,1f)
+       iconPaint.style=Paint.Style.STROKE
+       iconPaint.strokeCap=Paint.Cap.ROUND
+       iconPaint.strokeJoin=Paint.Join.ROUND
+       // The outgoing crescent sinks while the new half-sun rises.
+       if(progress<.999f) {
+         iconPaint.alpha=((1f-progress)*255f).toInt()
+         val moonY=cy+progress*r*.58f
          val moon=Path().apply {
-           moveTo(cx+r*.34f,cy-r*.92f)
-           cubicTo(cx-r*.78f,cy-r*.68f,cx-r*.78f,cy+r*.68f,cx+r*.34f,cy+r*.92f)
-           cubicTo(cx-r*.08f,cy+r*.38f,cx-r*.08f,cy-r*.38f,cx+r*.34f,cy-r*.92f)
+           moveTo(cx+r*.30f,moonY-r*.88f)
+           cubicTo(cx-r*.78f,moonY-r*.62f,cx-r*.78f,moonY+r*.62f,cx+r*.30f,moonY+r*.88f)
+           moveTo(cx+r*.30f,moonY-r*.88f)
+           cubicTo(cx-r*.10f,moonY-r*.30f,cx-r*.10f,moonY+r*.30f,cx+r*.30f,moonY+r*.88f)
          }
          c.drawPath(moon,iconPaint)
        }
+       if(progress>.001f) {
+         iconPaint.alpha=(progress*255f).toInt()
+         val sunY=cy+(1f-progress)*r*.58f
+         val sun=Path().apply {
+           moveTo(cx-r,sunY)
+           cubicTo(cx-r*.78f,sunY-r*.98f,cx+r*.78f,sunY-r*.98f,cx+r,sunY)
+         }
+         c.drawPath(sun,iconPaint)
+         c.drawLine(cx-r,sunY,cx+r,sunY,iconPaint)
+       }
+       iconPaint.alpha=255
      }
      "device" -> {
        val available=(width-24f*density).coerceAtLeast(1f)
