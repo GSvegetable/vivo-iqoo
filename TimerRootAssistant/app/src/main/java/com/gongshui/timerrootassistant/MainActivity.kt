@@ -778,7 +778,17 @@ class MainActivity : ComponentActivity() {
                                 ?: Settings.Secure.getString(contentResolver,"bluetooth_name")?.takeIf { it.isNotBlank() }
                                 ?: "我的设备",
                             open=menuExpanded,dark=darkTheme,
-                            onToggleTheme=onToggleTheme,
+                            onToggleTheme={
+                                val decorView=window.decorView
+                                if(decorView.width>0 && decorView.height>0) {
+                                    val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
+                                    decorView.draw(android.graphics.Canvas(snapshot))
+                                    themeSnapshot=snapshot.asImageBitmap()
+                                    themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
+                                }
+                                themeRevealKey++
+                                onToggleTheme()
+                            },
                             onOpenChange={ menuExpanded=it },
                             onSelect={ selected ->
                                 menuExpanded=false
