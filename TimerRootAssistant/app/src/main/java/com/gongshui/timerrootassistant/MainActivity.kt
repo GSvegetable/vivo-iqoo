@@ -49,9 +49,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.CircleShape
@@ -726,7 +728,14 @@ class MainActivity : ComponentActivity() {
                 Canvas(Modifier.fillMaxSize()) {
                     val radius = themeRevealRadius.value
                     val revealPath = Path().apply {
-                        addCircle(themeButtonCenter, radius)
+                        addOval(
+                            Rect(
+                                left = themeButtonCenter.x - radius,
+                                top = themeButtonCenter.y - radius,
+                                right = themeButtonCenter.x + radius,
+                                bottom = themeButtonCenter.y + radius
+                            )
+                        )
                     }
                     clipPath(revealPath, clipOp = ClipOp.Difference) {
                         drawImage(
