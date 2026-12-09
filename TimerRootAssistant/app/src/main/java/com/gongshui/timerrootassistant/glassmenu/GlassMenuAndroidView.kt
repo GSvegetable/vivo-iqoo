@@ -48,7 +48,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private var menuExpanded=false
  private val density get()=resources.displayMetrics.density
  private val iconPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-   color=Color.WHITE; style=Paint.Style.STROKE; strokeWidth=1.65f*density; strokeCap=Paint.Cap.ROUND
+   color=Color.WHITE; style=Paint.Style.STROKE; strokeWidth=1.65f*density; strokeCap=Paint.Cap.ROUND; strokeJoin=Paint.Join.ROUND
  }
  internal val drawsGlass get()=glass && Build.VERSION.SDK_INT>=33
  init { isClickable=true; setWillNotDraw(false) }
@@ -153,8 +153,9 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        iconPaint.style=Paint.Style.FILL
        val centerX=width*.5f
        val centerY=height*.5f
-       val radius=1.55f*density
-       val gap=5.2f*density
+       val radius=1.7f*density
+       val gap=6.8f*density
+       iconPaint.color=Color.BLACK
        for(i in -1..1) c.drawCircle(centerX+i*gap,centerY,radius,iconPaint)
        iconPaint.style=Paint.Style.STROKE
      }
