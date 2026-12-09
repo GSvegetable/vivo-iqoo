@@ -1,5 +1,9 @@
 name: Build GsRoot APK
 
+concurrency:
+  group: gsroot-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
