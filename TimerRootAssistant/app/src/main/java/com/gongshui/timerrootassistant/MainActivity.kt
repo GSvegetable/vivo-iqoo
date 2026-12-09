@@ -220,6 +220,11 @@ class MainActivity : ComponentActivity() {
         val titleCollapseProgress by remember {
             derivedStateOf { (homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f) }
         }
+        val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (darkTheme) 1f else 0f,
+            animationSpec = tween(520, easing = FastOutSlowInEasing),
+            label = "theme-icon-morph"
+        )
         val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeAnchorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -693,21 +698,30 @@ class MainActivity : ComponentActivity() {
                         contentAlignment=Alignment.Center
                     ) {
                         if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val c=Offset(size.width/2f,size.height/2f); val r=size.minDimension*.43f
-                            val stroke=1.65.dp.toPx()
-                            if(darkTheme) {
-                                drawCircle(Color.White,r*.43f,c,style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-                                for(i in 0..7) { val a=Math.PI*i/4.0; val inner=r*.68f
-                                    drawLine(Color.White,Offset(c.x+kotlin.math.cos(a).toFloat()*inner,c.y+kotlin.math.sin(a).toFloat()*inner),
-                                        Offset(c.x+kotlin.math.cos(a).toFloat()*r,c.y+kotlin.math.sin(a).toFloat()*r),stroke,cap=StrokeCap.Round)
-                                }
-                            } else {
+                            val c=Offset(size.width/2f,size.height/2f)
+                            val r=size.minDimension*.39f
+                            val stroke=1.8.dp.toPx()
+                            val progress=themeIconProgress.coerceIn(0f,1f)
+                            if(progress<.999f) {
+                                val moonY=c.y+progress*r*.58f
                                 val moon=Path().apply {
-                                    moveTo(c.x+r*.22f,c.y-r)
-                                    cubicTo(c.x-r*.88f,c.y-r*.72f,c.x-r*.88f,c.y+r*.72f,c.x+r*.22f,c.y+r)
-                                    cubicTo(c.x-r*.34f,c.y+r*.34f,c.x-r*.34f,c.y-r*.34f,c.x+r*.22f,c.y-r)
+                                    moveTo(c.x+r*.30f,moonY-r*.88f)
+                                    cubicTo(c.x-r*.78f,moonY-r*.62f,c.x-r*.78f,moonY+r*.62f,c.x+r*.30f,moonY+r*.88f)
+                                    moveTo(c.x+r*.30f,moonY-r*.88f)
+                                    cubicTo(c.x-r*.10f,moonY-r*.30f,c.x-r*.10f,moonY+r*.30f,c.x+r*.30f,moonY+r*.88f)
                                 }
-                                drawPath(moon,Color.White,style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round))
+                                drawPath(moon,Color.White.copy(alpha=1f-progress),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round))
+                            }
+                            if(progress>.001f) {
+                                val sunY=c.y+(1f-progress)*r*.58f
+                                drawArc(
+                                    color=Color.White.copy(alpha=progress),
+                                    startAngle=180f,sweepAngle=-180f,useCenter=false,
+                                    topLeft=Offset(c.x-r,sunY-r),
+                                    size=androidx.compose.ui.geometry.Size(r*2,r*2),
+                                    style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round)
+                                )
+                                drawLine(Color.White.copy(alpha=progress),Offset(c.x-r,sunY),Offset(c.x+r,sunY),stroke,cap=StrokeCap.Round)
                             }
                         }
                     }
@@ -749,10 +763,10 @@ class MainActivity : ComponentActivity() {
                         contentAlignment=Alignment.Center
                     ) {
                         if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val stroke=1.9.dp.toPx(); val left=size.width*.12f; val right=size.width*.88f
-                            for(line in 0..2) { val y=size.height*(.22f+line*.28f)
-                                drawLine(ink,Offset(left,y),Offset(right,y),stroke,cap=StrokeCap.Round)
-                            }
+                            val center=Offset(size.width/2f,size.height/2f)
+                            val radius=1.65.dp.toPx()
+                            val gap=5.2.dp.toPx()
+                            for(dot in -1..1) drawCircle(ink,radius,Offset(center.x+dot*gap,center.y))
                         }
                     }
                     }
