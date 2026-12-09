@@ -742,7 +742,7 @@ class MainActivity : ComponentActivity() {
                         Row(
                             modifier=Modifier
                                 .wrapContentWidth()
-                                .widthIn(max=210.dp)
+                                .widthIn(min=120.dp,max=210.dp)
                                 .height(46.dp)
                                 .onGloballyPositioned { coordinates ->
                                     val p=coordinates.positionInRoot()
