@@ -47,6 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -233,7 +234,7 @@ class MainActivity : ComponentActivity() {
         }
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
-            animationSpec = tween(520, easing = FastOutSlowInEasing),
+            animationSpec = tween(1300, easing = androidx.compose.animation.core.Easing { t -> if (t < .5f) 4f*t*t*t else 1f - ((-2f*t + 2f)*(-2f*t + 2f)*(-2f*t + 2f))/2f }),
             label = "theme-icon-morph"
         )
         val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
@@ -711,33 +712,13 @@ class MainActivity : ComponentActivity() {
                         contentAlignment=Alignment.Center
                     ) {
                         if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val c=Offset(size.width/2f,size.height/2f)
-                            val r=size.minDimension*.39f
-                            val stroke=1.8.dp.toPx()
-                            val progress=themeIconProgress.coerceIn(0f,1f)
-                            if(progress<.999f) {
-                                val moonY=c.y+progress*r*.48f
-                                val moon=Path().apply {
-                                    moveTo(c.x+r*.16f,moonY-r*.86f)
-                                    cubicTo(c.x-r*.92f,moonY-r*.70f,c.x-r*.92f,moonY+r*.70f,c.x+r*.16f,moonY+r*.86f)
-                                    cubicTo(c.x+r*.38f,moonY+r*.88f,c.x+r*.48f,moonY+r*.76f,c.x+r*.38f,moonY+r*.62f)
-                                    cubicTo(c.x-r*.10f,moonY+r*.30f,c.x-r*.10f,moonY-r*.30f,c.x+r*.38f,moonY-r*.62f)
-                                    cubicTo(c.x+r*.48f,moonY-r*.76f,c.x+r*.38f,moonY-r*.88f,c.x+r*.16f,moonY-r*.86f)
-                                    close()
-                                }
-                                drawPath(moon,ink.copy(alpha=1f-progress))
-                            }
-                            if(progress>.001f) {
-                                val sunY=c.y+(1f-progress)*r*.48f
-                                drawArc(
-                                    color=ink.copy(alpha=progress),
-                                    startAngle=180f,sweepAngle=-180f,useCenter=false,
-                                    topLeft=Offset(c.x-r,sunY-r),
-                                    size=androidx.compose.ui.geometry.Size(r*2,r*2),
-                                    style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round)
-                                )
-                                drawLine(ink.copy(alpha=progress),Offset(c.x-r,sunY),Offset(c.x+r,sunY),stroke,cap=StrokeCap.Round)
-                            }
+                            SunMoonMorph.draw(
+                                drawContext.canvas.nativeCanvas,
+                                size.width,
+                                size.height,
+                                themeIconProgress,
+                                ink.toArgb()
+                            )
                         }
                     }
                     Box(
