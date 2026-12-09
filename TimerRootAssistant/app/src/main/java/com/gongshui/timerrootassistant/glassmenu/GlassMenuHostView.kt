@@ -26,7 +26,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    addView(device,LayoutParams(dp(120),dp(46)))
    addView(menu,LayoutParams(dp(46),dp(46)))
  }
- fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,deviceModel:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceNameRequest:()->Unit,
+ fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceNameRequest:()->Unit,
    onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
    this.themeBounds.set(themeBounds); this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
    configured=true
@@ -40,7 +40,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-40f).coerceIn(260f,420f)
    val deviceLabel=deviceName.ifBlank { "未知设备" }
    device.items=listOf(
-     GlassMenuItemRecord(id="device-name",title=deviceLabel,subtitle="型号 · ${deviceModel.ifBlank { "未知" }}",icon="device"),
+     GlassMenuItemRecord(id="device-name",title=deviceLabel,icon="device"),
      GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="clock"),
      GlassMenuItemRecord(id="android-version",title="安卓版本",subtitle=androidVersion,icon="clock"),
      GlassMenuItemRecord(id="root-status",title="Root 连接",subtitle=rootStatus,icon="check"),
