@@ -13,6 +13,9 @@ import android.graphics.RenderNode
 import android.os.Build
 import android.view.MotionEvent
 import android.view.View
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import androidx.annotation.RequiresApi
 import com.gongshui.timerrootassistant.glassmenu.motion.GlassJelly
@@ -46,6 +49,23 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=14f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
+ private val gestureHandler=Handler(Looper.getMainLooper())
+ private var longPressTriggered=false
+ private var scrubbing=false
+ private var downX=0f
+ private var downY=0f
+ private val touchSlop=ViewConfiguration.get(context).scaledTouchSlop
+ private val longPressRunnable=Runnable {
+   if(isMenuTrigger && isPressed && !menuExpanded) {
+     longPressTriggered=true
+     scrubbing=true
+     open()
+     val now=android.os.SystemClock.uptimeMillis()
+     val down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,downX,downY,0)
+     overlay?.scrubTouch(this,down)
+     down.recycle()
+   }
+ }
  private val density get()=resources.displayMetrics.density
  private val iconPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
    color=Color.WHITE; style=Paint.Style.STROKE; strokeWidth=1.65f*density; strokeCap=Paint.Cap.ROUND; strokeJoin=Paint.Join.ROUND
@@ -77,9 +97,38 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    return super.dispatchTouchEvent(event)
  }
  override fun onTouchEvent(event:MotionEvent):Boolean {
-   if(event.actionMasked==MotionEvent.ACTION_UP) {
-     performClick()
-     if(isMenuTrigger) { if(menuExpanded) close() else open() } else onTap?.invoke()
+   when(event.actionMasked) {
+     MotionEvent.ACTION_DOWN -> {
+       downX=event.x; downY=event.y
+       longPressTriggered=false; scrubbing=false
+       if(isMenuTrigger && !menuExpanded) {
+         isPressed=true
+         gestureHandler.postDelayed(longPressRunnable, 1000L)
+       }
+     }
+     MotionEvent.ACTION_MOVE -> {
+       if(!longPressTriggered && (kotlin.math.abs(event.x-downX)>touchSlop || kotlin.math.abs(event.y-downY)>touchSlop)) {
+         gestureHandler.removeCallbacks(longPressRunnable)
+       }
+       if(scrubbing) overlay?.scrubTouch(this,event)
+     }
+     MotionEvent.ACTION_UP -> {
+       gestureHandler.removeCallbacks(longPressRunnable)
+       isPressed=false
+       performClick()
+       if(scrubbing) {
+         overlay?.scrubTouch(this,event)
+         scrubbing=false
+       } else if(!longPressTriggered) {
+         if(isMenuTrigger) { if(menuExpanded) close() else open() } else onTap?.invoke()
+       }
+     }
+     MotionEvent.ACTION_CANCEL -> {
+       gestureHandler.removeCallbacks(longPressRunnable)
+       isPressed=false
+       if(scrubbing) overlay?.scrubTouch(this,event)
+       scrubbing=false
+     }
    }
    return isMenuTrigger || onTap != null
  }
@@ -157,8 +206,8 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        val centerY=height*.5f
        val radius=.85f*density
        val gap=6.8f*density
-       iconPaint.color=Color.BLACK
-       for(i in -1..1) c.drawCircle(centerX+i*gap,centerY,radius,iconPaint)
+       iconPaint.color=foreground
+       for(i in -1..1) c.drawCircle(centerX+i*gap,centerY,radius*1.45f,iconPaint)
        iconPaint.style=Paint.Style.STROKE
      }
    }
