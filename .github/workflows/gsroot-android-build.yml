@@ -1,0 +1,57 @@
+name: GsRoot Android APK
+
+on:
+  push:
+    branches:
+      - "assistant-app/0.5.6-dev1-ui-settings"
+    paths:
+      - "TimerRootAssistant/**"
+      - "third_party/**"
+      - ".github/workflows/gsroot-android-build.yml"
+  pull_request:
+    branches:
+      - "assistant-app/0.5.5-menu-device-polish"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source and Shizuku submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.31.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.3"
+
+      - name: Build GsRoot debug APK
+        working-directory: TimerRootAssistant
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GsRoot-0.5.6-dev1-debug
+          path: TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
