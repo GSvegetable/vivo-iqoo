@@ -128,7 +128,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         p.setFloatUniform("triggerRadius", trigger.height() / 2f)
         p.setFloatUniform("menuRadius", min(28f * density, live.height() / 2f))
         p.setFloatUniform("blend", 14f * density * (1f - t) + 5f * density)
-        p.setFloatUniform("refract", 13f * density)
+        p.setFloatUniform("refractionAmount", 13f * density)
         p.setFloatUniform("darkMode", if (dark) 1f else 0f)
         p.setFloatUniform("opacity", t)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glassPaint)
@@ -198,7 +198,11 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!expanded || progress < .92f) return false
         if (event.actionMasked == MotionEvent.ACTION_UP) {
-            if (menu.contains(event.x, event.y)) {
+            if (trigger.contains(event.x, event.y)) {
+                expanded = false
+                onDismiss?.invoke()
+                Choreographer.getInstance().postFrameCallback(this)
+            } else if (menu.contains(event.x, event.y)) {
                 val row = ((event.y - menu.top - trigger.height() - 9f * density) / rowHeight).toInt()
                 if (row in labels.indices) onSelect?.invoke(row)
             } else {
@@ -226,7 +230,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
             uniform float triggerRadius;
             uniform float menuRadius;
             uniform float blend;
-            uniform float refract;
+            uniform float refractionAmount;
             uniform float darkMode;
             uniform float opacity;
 
@@ -251,7 +255,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
                                             field(p+float2(0,1))-field(p-float2(0,1))) + 0.00001);
                 float edge = 1.0-smoothstep(-1.5, 1.5, d);
                 float inner = 1.0-smoothstep(-12.0, -2.0, d);
-                float2 samplePoint = p + n * (refract * exp(-abs(d)/max(refract,1.0)));
+                float2 samplePoint = p + n * (refractionAmount * exp(-abs(d)/max(refractionAmount,1.0)));
                 float2 px = float2(1.0,0.0);
                 float3 c = content.eval(samplePoint).rgb * 0.28;
                 c += content.eval(samplePoint+px).rgb * 0.12;
