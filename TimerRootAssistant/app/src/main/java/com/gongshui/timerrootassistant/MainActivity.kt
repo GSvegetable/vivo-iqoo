@@ -49,7 +49,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Path
@@ -76,6 +75,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.hypot
 
 class MainActivity : ComponentActivity() {
     private var reportText by mutableStateOf("尚未检测。")
@@ -202,12 +202,13 @@ class MainActivity : ComponentActivity() {
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
         var themeSnapshot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        var themeRevealTargetRadius by remember { mutableFloatStateOf(2400f) }
         // The captured pre-toggle frame stays above the new UI until the expanding circular mask completes.
         val themeRevealRadius = remember { Animatable(0f) }
         LaunchedEffect(themeRevealKey) {
             if (themeRevealKey > 0) {
                 themeRevealRadius.snapTo(0f)
-                themeRevealRadius.animateTo(2400f, animationSpec = tween(820, easing = FastOutSlowInEasing))
+                themeRevealRadius.animateTo(themeRevealTargetRadius, animationSpec = tween(820, easing = FastOutSlowInEasing))
                 themeSnapshot = null
                 themeRevealRadius.snapTo(0f)
             }
@@ -637,6 +638,10 @@ class MainActivity : ComponentActivity() {
                             .clickable {
                                 val decorView = window.decorView
                                 if (decorView.width > 0 && decorView.height > 0) {
+                                    themeRevealTargetRadius = hypot(
+                                        decorView.width.toDouble(),
+                                        decorView.height.toDouble()
+                                    ).toFloat() + 80f
                                     runCatching {
                                         val snapshot = Bitmap.createBitmap(
                                             decorView.width,
@@ -746,7 +751,7 @@ class MainActivity : ComponentActivity() {
                         radius = radius,
                         center = themeButtonCenter
                     )
-                    val progress = (radius / 2400f).coerceIn(0f, 1f)
+                    val progress = (radius / themeRevealTargetRadius).coerceIn(0f, 1f)
                     drawCircle(
                         color = waveColor.copy(alpha = 0.22f * (1f - progress)),
                         radius = radius,
