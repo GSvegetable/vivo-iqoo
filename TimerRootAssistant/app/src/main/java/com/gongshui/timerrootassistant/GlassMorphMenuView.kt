@@ -129,6 +129,8 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         p.setFloatUniform("menuRadius", min(28f * density, live.height() / 2f))
         p.setFloatUniform("blend", 14f * density * (1f - t) + 5f * density)
         p.setFloatUniform("refractionAmount", 13f * density)
+        p.setFloatUniform("density", density)
+        p.setFloatUniform("sampleStep", 2.6f * density)
         p.setFloatUniform("darkMode", if (dark) 1f else 0f)
         p.setFloatUniform("opacity", t)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glassPaint)
@@ -231,6 +233,8 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
             uniform float menuRadius;
             uniform float blend;
             uniform float refractionAmount;
+            uniform float density;
+            uniform float sampleStep;
             uniform float darkMode;
             uniform float opacity;
 
@@ -253,25 +257,26 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
                 float d = field(p);
                 float2 n = normalize(float2(field(p+float2(1,0))-field(p-float2(1,0)),
                                             field(p+float2(0,1))-field(p-float2(0,1))) + 0.00001);
-                float edge = 1.0-smoothstep(-1.5, 1.5, d);
-                float inner = 1.0-smoothstep(-12.0, -2.0, d);
+                float edge = 1.0-smoothstep(-1.5*density, 1.5*density, d);
+                float inner = 1.0-smoothstep(-12.0*density, -2.0*density, d);
                 float2 samplePoint = p + n * (refractionAmount * exp(-abs(d)/max(refractionAmount,1.0)));
-                float2 px = float2(1.0,0.0);
+                float2 px = float2(sampleStep,0.0);
+                float2 py = float2(0.0,sampleStep);
                 float3 c = content.eval(samplePoint).rgb * 0.28;
                 c += content.eval(samplePoint+px).rgb * 0.12;
                 c += content.eval(samplePoint-px).rgb * 0.12;
-                c += content.eval(samplePoint+float2(0,1)).rgb * 0.12;
-                c += content.eval(samplePoint-float2(0,1)).rgb * 0.12;
-                c += content.eval(samplePoint+float2(1,1)).rgb * 0.06;
-                c += content.eval(samplePoint-float2(1,1)).rgb * 0.06;
-                c += content.eval(samplePoint+float2(1,-1)).rgb * 0.06;
-                c += content.eval(samplePoint+float2(-1,1)).rgb * 0.06;
+                c += content.eval(samplePoint+py).rgb * 0.12;
+                c += content.eval(samplePoint-py).rgb * 0.12;
+                c += content.eval(samplePoint+px+py).rgb * 0.06;
+                c += content.eval(samplePoint-px-py).rgb * 0.06;
+                c += content.eval(samplePoint+px-py).rgb * 0.06;
+                c += content.eval(samplePoint-px+py).rgb * 0.06;
                 float3 tint = darkMode > 0.5 ? float3(0.12,0.13,0.15) : float3(0.92,0.94,0.97);
                 c = mix(c, tint, darkMode > 0.5 ? 0.48 : 0.36);
                 c = mix(c, c*1.13+0.035, 0.20);
-                float rim = exp(-abs(d+1.0)/2.2);
+                float rim = exp(-abs(d+1.0*density)/(2.2*density));
                 float3 highlight = float3(1.0,0.98,0.96) * rim * 0.48;
-                float3 lowlight = float3(0.34,0.38,0.46) * exp(-abs(d-2.8)/3.5) * 0.22;
+                float3 lowlight = float3(0.34,0.38,0.46) * exp(-abs(d-2.8*density)/(3.5*density)) * 0.22;
                 c += highlight + lowlight;
                 c += (1.0-inner) * 0.0;
                 return half4(c, edge * opacity);
