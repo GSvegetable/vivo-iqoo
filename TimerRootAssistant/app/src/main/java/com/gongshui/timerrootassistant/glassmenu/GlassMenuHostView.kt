@@ -17,7 +17,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
  init {
    clipChildren=false; clipToPadding=false
    menu.items=listOf(
-     GlassMenuItemRecord(id="shizuku",title="无线调试与 Shizuku",icon="share"),
+     GlassMenuItemRecord(id="shizuku",title="无线调试",icon="share"),
      GlassMenuItemRecord(id="diagnostics",title="检测设备信息",icon="grid"),
      GlassMenuItemRecord(id="root",title="检查 Root 通道",icon="check"),
      GlassMenuItemRecord(id="report",title="分享诊断报告",icon="share")
@@ -44,7 +44,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="clock"),
      GlassMenuItemRecord(id="android-version",title="安卓版本",subtitle=androidVersion,icon="clock"),
      GlassMenuItemRecord(id="root-status",title="Root 连接",subtitle=rootStatus,icon="check"),
-     GlassMenuItemRecord(id="shizuku-status",title="Shizuku 连接",subtitle=shizukuStatus,icon="share")
+     GlassMenuItemRecord(id="shizuku-status",title="无线调试服务",subtitle=shizukuStatus.replace("Shizuku", "无线调试"),icon="share")
    )
    device.configure(dark,"device",deviceLabel,true,{_,index->if(index==0) onDeviceNameRequest()},{ open -> onDeviceOpenChange(open) })
    menu.configure(dark,"menu","",true,{_,index->onSelect(index)},onOpenChange)
