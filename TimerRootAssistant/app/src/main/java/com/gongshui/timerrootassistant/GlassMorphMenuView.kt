@@ -69,6 +69,8 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
     fun configure(anchor: RectF, open: Boolean, isDark: Boolean, dismiss: () -> Unit, select: (Int) -> Unit) {
         trigger.set(anchor)
         dark = isDark
+        textPaint.color = if (dark) Color.WHITE else Color.rgb(28, 28, 30)
+        iconPaint.color = textPaint.color
         onSelect = select
         onDismiss = dismiss
         val left = (trigger.right - menuWidth).coerceIn(12f * density, max(width - menuWidth - 12f * density, 12f * density))
