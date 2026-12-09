@@ -243,6 +243,7 @@ internal class GlassMenuSession(
       plate.setTranslationY(rows.translationY)
       plate.setAlpha(frame.rowsOpacity)
     }
+    val morphBlur = anchor.config.morphBlur
     renderer.drawForeground(canvas, state, animating, frame.portalBlur * morphBlur) { recording ->
       if (anchor.glass && frame.sourceOpacity > .001f) recording.drawRenderNode(trigger)
       if (frame.rowsOpacity > .001f) {
