@@ -297,6 +297,31 @@ internal class GlassMenuOverlay private constructor(
     return true
   }
 
+  /**
+   * Continues a long-press scrub gesture that began on a menu trigger.
+   * Android keeps the original trigger as the touch target, so events are
+   * translated into this overlay's coordinate space and sent to the session.
+   */
+  fun scrubTouch(anchor: GlassMenuAndroidView, event: MotionEvent) {
+    val active = session ?: return
+    if (active.anchor !== anchor || !active.expanded) return
+    val anchorLocation = IntArray(2)
+    val overlayLocation = IntArray(2)
+    anchor.getLocationInWindow(anchorLocation)
+    getLocationInWindow(overlayLocation)
+    val translated = MotionEvent.obtain(event)
+    translated.offsetLocation(
+      (anchorLocation[0] - overlayLocation[0]).toFloat(),
+      (anchorLocation[1] - overlayLocation[1]).toFloat()
+    )
+    try {
+      active.onTouch(translated)
+      requestFrame()
+    } finally {
+      translated.recycle()
+    }
+  }
+
   fun hapticTick() {
     val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
       HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
