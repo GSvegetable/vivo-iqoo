@@ -315,7 +315,11 @@ internal class GlassMenuOverlay private constructor(
       (anchorLocation[1] - overlayLocation[1]).toFloat()
     )
     try {
-      active.onTouch(translated)
+      if (translated.actionMasked == MotionEvent.ACTION_DOWN) {
+        active.beginScrub(translated.x, translated.y)
+      } else {
+        active.onTouch(translated)
+      }
       requestFrame()
     } finally {
       translated.recycle()
