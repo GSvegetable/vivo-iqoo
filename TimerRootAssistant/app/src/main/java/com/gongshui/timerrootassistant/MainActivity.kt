@@ -252,6 +252,7 @@ class MainActivity : ComponentActivity() {
         }
         var showShizukuPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
+        val displayDeviceName = this@MainActivity.deviceName.orEmpty()
         val pageBackground by animateColorAsState(
             if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
             animationSpec = tween(620), label = "page-background"
@@ -642,7 +643,6 @@ class MainActivity : ComponentActivity() {
 
             // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage) {
-                val displayDeviceName = this@MainActivity.deviceName.orEmpty()
                 // Fixed silver header: independent from the day/night color scheme.
                 Box(
                     Modifier
@@ -1406,7 +1406,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == deviceNamePermissionRequestCode) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
