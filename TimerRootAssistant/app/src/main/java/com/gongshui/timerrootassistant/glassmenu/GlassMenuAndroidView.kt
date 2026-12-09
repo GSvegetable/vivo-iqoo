@@ -43,6 +43,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  internal var fontFamily:String?=null
  internal var alignment="auto"
  internal var openDirection="auto"
+ internal var supportsLongPressScrub=false
  internal var onSelect:((GlassMenuItemRecord,Int)->Unit)?=null
  internal var onOpenChange:((Boolean)->Unit)?=null
  internal var onTap:(()->Unit)?=null
@@ -63,7 +64,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private val touchSlop=ViewConfiguration.get(context).scaledTouchSlop
  private val longPressTimeout=650L
  private val longPressRunnable=Runnable {
-   if(isMenuTrigger && isPressed && !menuExpanded) {
+   if(supportsLongPressScrub && isMenuTrigger && isPressed && !menuExpanded) {
      longPressTriggered=true
      scrubbing=true
      performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -109,13 +110,13 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
      MotionEvent.ACTION_DOWN -> {
        downX=event.x; downY=event.y
        longPressTriggered=false; scrubbing=false
-       if(isMenuTrigger && !menuExpanded) {
+       if(supportsLongPressScrub && isMenuTrigger && !menuExpanded) {
          isPressed=true
          gestureHandler.postDelayed(longPressRunnable, longPressTimeout)
        }
      }
      MotionEvent.ACTION_MOVE -> {
-       if(!longPressTriggered && (kotlin.math.abs(event.x-downX)>touchSlop || kotlin.math.abs(event.y-downY)>touchSlop)) {
+       if(supportsLongPressScrub && !longPressTriggered && (kotlin.math.abs(event.x-downX)>touchSlop || kotlin.math.abs(event.y-downY)>touchSlop)) {
          gestureHandler.removeCallbacks(longPressRunnable)
        }
        if(scrubbing) overlay?.scrubTouch(this,event)
