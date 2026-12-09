@@ -4,6 +4,10 @@ import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.text.TextPaint
+import android.text.TextUtils
+import android.graphics.Typeface
 import android.graphics.RectF
 import android.graphics.RenderNode
 import android.os.Build
@@ -35,11 +39,16 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  internal var alignment="auto"
  internal var onSelect:((GlassMenuItemRecord,Int)->Unit)?=null
  internal var onOpenChange:((Boolean)->Unit)?=null
+ internal var onTap:(()->Unit)?=null
+ private var contentKind="menu"
+ private var contentLabel=""
+ private var isMenuTrigger=true
+ private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=14f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
  private val density get()=resources.displayMetrics.density
  private val iconPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-   color=Color.WHITE; style=Paint.Style.STROKE; strokeWidth=1.8f*density; strokeCap=Paint.Cap.ROUND
+   color=Color.WHITE; style=Paint.Style.STROKE; strokeWidth=1.65f*density; strokeCap=Paint.Cap.ROUND
  }
  internal val drawsGlass get()=glass && Build.VERSION.SDK_INT>=33
  init { isClickable=true; setWillNotDraw(false) }
@@ -70,13 +79,15 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  override fun onTouchEvent(event:MotionEvent):Boolean {
    if(event.actionMasked==MotionEvent.ACTION_UP) {
      performClick()
-     if(menuExpanded) close() else open()
+     if(isMenuTrigger) { if(menuExpanded) close() else open() } else onTap?.invoke()
    }
-   return true
+   return isMenuTrigger || onTap != null
  }
  override fun performClick():Boolean { super.performClick(); return true }
- fun configure(dark:Boolean,select:(GlassMenuItemRecord,Int)->Unit,openChange:(Boolean)->Unit) {
-   colorScheme=if(dark) "dark" else "light"; onSelect=select; onOpenChange=openChange
+ fun configure(dark:Boolean,kind:String,label:String,isMenu:Boolean,select:(GlassMenuItemRecord,Int)->Unit,openChange:(Boolean)->Unit,tap:(()->Unit)?=null) {
+   colorScheme=if(dark) "dark" else "light"; contentKind=kind; contentLabel=label
+   isMenuTrigger=isMenu; onSelect=select; onOpenChange=openChange; onTap=tap
+   isClickable=isMenu || tap!=null
    invalidate(); overlay?.invalidate()
  }
  fun setMenuOpen(open:Boolean) { if(open && !menuExpanded) open() else if(!open && menuExpanded) close() }
@@ -103,11 +114,42 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  @RequiresApi(33) internal fun renderer(pixelDensity:Float):GlassRenderer =
    rendererInstance?:GlassRenderer(pixelDensity,pixelDensity*4f).also { rendererInstance=it }
  @RequiresApi(33) internal fun recordContent():RenderNode {
-   val node=RenderNode("GsRoot.GlassMenu.trigger")
+   val node=RenderNode("GsRoot.GlassMenu."+contentKind)
    node.setPosition(0,0,width,height)
    val c=node.beginRecording(width.coerceAtLeast(1),height.coerceAtLeast(1))
-   val cx=width/2f; val left=width*.24f; val right=width*.76f
-   for(i in 0..2) { val y=height*(.28f+i*.22f); c.drawLine(left,y,right,y,iconPaint) }
+   val foreground=if(isDark()) Color.WHITE else Color.rgb(28,28,30)
+   iconPaint.color=foreground; labelPaint.color=foreground
+   val cx=width/2f; val cy=height/2f
+   when(contentKind) {
+     "theme" -> {
+       val r=min(width,height)*.31f
+       if(isDark()) {
+         c.drawCircle(cx,cy,r*.48f,iconPaint)
+         for(i in 0..7) {
+           val a=Math.PI*i/4.0
+           val inner=r*.70f; val outer=r
+           c.drawLine(cx+kotlin.math.cos(a).toFloat()*inner,cy+kotlin.math.sin(a).toFloat()*inner,
+             cx+kotlin.math.cos(a).toFloat()*outer,cy+kotlin.math.sin(a).toFloat()*outer,iconPaint)
+         }
+       } else {
+         val moon=Path().apply {
+           moveTo(cx+r*.20f,cy-r)
+           cubicTo(cx-r*.88f,cy-r*.72f,cx-r*.88f,cy+r*.72f,cx+r*.20f,cy+r)
+           cubicTo(cx-r*.34f,cy+r*.34f,cx-r*.34f,cy-r*.34f,cx+r*.20f,cy-r)
+         }
+         c.drawPath(moon,iconPaint)
+       }
+     }
+     "device" -> {
+       val available=(width-24f*density).coerceAtLeast(1f)
+       val text=TextUtils.ellipsize(contentLabel,labelPaint,available,TextUtils.TruncateAt.END)
+       c.drawText(text,0,text.length,12f*density,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
+     }
+     else -> {
+       val left=width*.24f; val right=width*.76f
+       for(i in 0..2) { val y=height*(.28f+i*.22f); c.drawLine(left,y,right,y,iconPaint) }
+     }
+   }
    node.endRecording()
    return node
  }
