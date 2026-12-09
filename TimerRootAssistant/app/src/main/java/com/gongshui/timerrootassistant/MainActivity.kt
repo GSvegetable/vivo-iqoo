@@ -271,16 +271,16 @@ class MainActivity : ComponentActivity() {
                 shape(CircleShape)
                 optics(
                     GlassOptics.clear.copy(
-                        blurRadius = OpticalSizeValue.Fixed(3.dp),
-                        refractionStrength = 0.92f,
-                        refractionDisplacement = 52.dp
+                        blurRadius = OpticalSizeValue.Fixed(4.dp),
+                        refractionStrength = 1.0f,
+                        refractionDisplacement = 18.dp
                     )
                 )
-                specularIntensity(0.24f)
+                specularIntensity(0.38f)
                 edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.28f, 0.72.dp, 0.24f)
-                chromaticAberrationStrength(0.17f)
-                chromaMultiplier(1.05f)
+                rimHighlight(0.52f, 0.9.dp, 0.32f)
+                chromaticAberrationStrength(0.045f)
+                chromaMultiplier(1.08f)
             }
         }
 
