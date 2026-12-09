@@ -50,7 +50,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  private var contentKind="menu"
  private var contentLabel=""
  private var isMenuTrigger=true
- private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=14f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
+ private val labelPaint=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize=17f*density; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL) }
  private var rendererInstance:GlassRenderer?=null
  private var menuExpanded=false
  private var lastThemeDark:Boolean?=null
@@ -206,7 +206,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
      "device" -> {
        val available=(width-24f*density).coerceAtLeast(1f)
        val text=TextUtils.ellipsize(contentLabel,labelPaint,available,TextUtils.TruncateAt.END)
-       c.drawText(text,0,text.length,12f*density,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
+       c.drawText(text,0,text.length,(width-labelPaint.measureText(text))/2f,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
      }
      else -> {
        // Three small, evenly spaced circular dots.
