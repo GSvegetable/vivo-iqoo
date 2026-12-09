@@ -118,6 +118,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // GsRoot uses a clean, game-like fullscreen top edge. Keeping the status bar
+        // visible caused OEM status-bar icon/color redraws during the theme transition.
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = loadAdbPort()
@@ -243,13 +248,6 @@ class MainActivity : ComponentActivity() {
             if (darkTheme) Color(0xFF1C1C22) else Color.White,
             animationSpec = tween(620), label = "card-surface"
         )
-        SideEffect {
-            window.statusBarColor = pageBackground.toArgb()
-            window.navigationBarColor = pageBackground.toArgb()
-            window.decorView.systemUiVisibility = if (darkTheme) 0 else
-                (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
-        }
-
         val menuGlassStyle = remember {
             GlassStyle.clear.then {
                 shape(RoundedCornerShape(26.dp))
