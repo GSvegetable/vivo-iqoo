@@ -195,13 +195,12 @@ internal class GlassMenuOverlay private constructor(
   }
 
   fun open(anchor: GlassMenuAndroidView, through: RectF?) {
-    if (session?.anchor !== anchor) finishSession(notify = true)
     val current = session
-    if (current != null) {
-      current.reopen()
-    } else {
-      session = GlassMenuSession(this, anchor, density, supportsGlass, through, width, height, insets())
-    }
+    // Never reuse a session that is midway through its closing morph. Its RenderNodes
+    // may still contain a stale/empty display list on some OEM GPU pipelines.
+    // Finish it and create a fresh content/rendering session for every reopen.
+    if (current != null) finishSession(notify = false)
+    session = GlassMenuSession(this, anchor, density, supportsGlass, through, width, height, insets())
     startupFrames = StartupFrames
     isFocusable = true
     isFocusableInTouchMode = true
