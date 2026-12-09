@@ -203,6 +203,7 @@ class MainActivity : ComponentActivity() {
         var themeRevealKey by remember { mutableIntStateOf(0) }
         var themeSnapshot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
         var themeRevealTargetRadius by remember { mutableFloatStateOf(2400f) }
+        // Compute the radius from the actual window dimensions so the wipe reaches every corner on tablets.
         // The captured pre-toggle frame stays above the new UI until the expanding circular mask completes.
         val themeRevealRadius = remember { Animatable(0f) }
         LaunchedEffect(themeRevealKey) {
