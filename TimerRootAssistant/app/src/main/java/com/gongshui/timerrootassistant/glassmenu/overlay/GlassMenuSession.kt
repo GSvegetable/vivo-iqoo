@@ -214,8 +214,10 @@ internal class GlassMenuSession(
     rows.setTranslationX(shown.left + shown.width() * .5f * (1f - zoom))
     rows.setTranslationY(shown.top + shown.height() * .5f * (1f - zoom))
     rows.setAlpha(frame.rowsOpacity)
-    val morphBlur = anchor.config.morphBlur
-    rows.setRenderEffect(blur(frame.contentBlur * morphBlur / max(min(rows.scaleX, rows.scaleY), MinimumRowsScale)))
+    // Keep menu typography crisp on OEM GPU pipelines. The glass plate and
+    // liquid morph remain animated; blurring the text RenderNode caused sporadic
+    // glyph disappearance on some devices while the animation itself continued.
+    rows.setRenderEffect(null)
 
     val trigger = anchor.recordContent()
     val lobe = state.source
