@@ -599,6 +599,7 @@ class MainActivity : ComponentActivity() {
             }
 
 
+            // Keep the glass toolbar outside the vertically scrolling content so it stays pinned.
             if (!showShizukuPage) {
                 Row(
                     modifier = Modifier
