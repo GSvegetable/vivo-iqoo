@@ -474,7 +474,7 @@ internal class GlassMenuSession(
   }
 
   private companion object {
-    const val CornerRadius = 34f
+    const val CornerRadius = 23f
     const val PlateInset = 8f
     const val ScrubSlack = 24f
     const val CaptureMargin = 48f
