@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.gongshui.timerrootassistant"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.gongshui.timerrootassistant"
         minSdk = 26
