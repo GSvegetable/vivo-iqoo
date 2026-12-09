@@ -623,7 +623,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Text(
-                        "GsRoot 0.5.3-dev1 · Shizuku 身份以实际检测结果为准",
+                        "GsRoot 0.5.4-dev1 · Shizuku 身份以实际检测结果为准",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 18.dp),
