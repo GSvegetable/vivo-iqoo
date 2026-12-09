@@ -720,18 +720,18 @@ class MainActivity : ComponentActivity() {
                                     cubicTo(c.x+r*.48f,moonY-r*.76f,c.x+r*.38f,moonY-r*.88f,c.x+r*.16f,moonY-r*.86f)
                                     close()
                                 }
-                                drawPath(moon,Color.White.copy(alpha=1f-progress))
+                                drawPath(moon,ink.copy(alpha=1f-progress))
                             }
                             if(progress>.001f) {
                                 val sunY=c.y+(1f-progress)*r*.48f
                                 drawArc(
-                                    color=Color.White.copy(alpha=progress),
+                                    color=ink.copy(alpha=progress),
                                     startAngle=180f,sweepAngle=-180f,useCenter=false,
                                     topLeft=Offset(c.x-r,sunY-r),
                                     size=androidx.compose.ui.geometry.Size(r*2,r*2),
                                     style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round)
                                 )
-                                drawLine(Color.White.copy(alpha=progress),Offset(c.x-r,sunY),Offset(c.x+r,sunY),stroke,cap=StrokeCap.Round)
+                                drawLine(ink.copy(alpha=progress),Offset(c.x-r,sunY),Offset(c.x+r,sunY),stroke,cap=StrokeCap.Round)
                             }
                         }
                     }
