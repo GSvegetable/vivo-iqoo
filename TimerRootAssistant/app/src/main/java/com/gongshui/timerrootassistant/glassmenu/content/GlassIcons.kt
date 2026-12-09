@@ -62,6 +62,11 @@ internal object GlassIcons {
       addCircle(12f, 12f, 8.5f, Path.Direction.CW)
       moveTo(12f, 7f); lineTo(12f, 12f); lineTo(15.5f, 14f)
     }
+    "device" -> Path().apply {
+      addRoundRect(RectF(6.5f, 2.5f, 17.5f, 21.5f), 2.4f, 2.4f, Path.Direction.CW)
+      moveTo(9.5f, 5.5f); lineTo(14.5f, 5.5f)
+      addCircle(12f, 18.5f, .7f, Path.Direction.CW)
+    }
     else -> null
   }
 }
