@@ -39,7 +39,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="android-version",title="Android 版本",subtitle=androidVersion,icon="clock"),
      GlassMenuItemRecord(id="manufacturer",title="制造商",subtitle=manufacturer,icon="share")
    )
-   device.configure(dark,"device",deviceName,true,{_,_->},{ onDeviceOpenChange })
+   device.configure(dark,"device",deviceName,true,{_,_->},{ open -> onDeviceOpenChange(open) })
    menu.configure(dark,"menu","",true,{_,index->onSelect(index)},onOpenChange)
    if(open!=latestOpen){latestOpen=open;menu.setMenuOpen(open)}
    if(deviceOpen!=latestDeviceOpen){latestDeviceOpen=deviceOpen;device.setMenuOpen(deviceOpen)}
