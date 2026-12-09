@@ -25,7 +25,7 @@ internal object GlassIcons {
       )
       "kernel" -> listOf(
         stroke("M8.8 7h6.4a1.8 1.8 0 0 1 1.8 1.8v6.4a1.8 1.8 0 0 1-1.8 1.8H8.8A1.8 1.8 0 0 1 7 15.2V8.8A1.8 1.8 0 0 1 8.8 7Z"),
-        stroke("M10.8 10.2h2.4v3.6h-2.4z"),
+        stroke("M10.2 10.2h3.6v3.6h-3.6z"),
         stroke("M9.5 3.5v3.5"), stroke("M14.5 3.5v3.5"),
         stroke("M9.5 17v3.5"), stroke("M14.5 17v3.5"),
         stroke("M3.5 9.5H7"), stroke("M3.5 14.5H7"),
