@@ -336,6 +336,16 @@ internal class GlassMenuSession(
     canvas.restoreToCount(save)
   }
 
+  fun beginScrub(x: Float, y: Float) {
+    touchInside = true
+    dismissOnUp = true
+    touchStartX = x
+    touchStartY = y
+    touchStartScroll = scroll
+    scrolling = false
+    highlight(null, immediate = true)
+  }
+
   fun onTouch(event: MotionEvent) {
     val x = event.x
     val y = event.y
@@ -354,6 +364,7 @@ internal class GlassMenuSession(
       }
       MotionEvent.ACTION_MOVE -> {
         if (!touchInside) return
+        dismissOnUp = false
         val dy = y - touchStartY
         if (maximumScroll > 0f && (scrolling || abs(dy) > 10f * density)) {
           if (!scrolling) {
