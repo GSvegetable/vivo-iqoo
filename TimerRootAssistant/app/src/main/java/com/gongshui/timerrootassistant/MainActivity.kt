@@ -738,7 +738,8 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
                                 color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
+                                style=MaterialTheme.typography.titleMedium,fontSize=17.sp,
+                                fontWeight=FontWeight.SemiBold,maxLines=1,
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
