@@ -193,13 +193,13 @@ class MainActivity : ComponentActivity() {
     ) {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
-        var menuButtonCenter by remember { mutableStateOf(Offset.Zero) }
+        var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
         val themeRevealRadius = remember { Animatable(0f) }
         LaunchedEffect(themeRevealKey) {
             if (themeRevealKey > 0) {
                 themeRevealRadius.snapTo(0f)
-                themeRevealRadius.animateTo(1900f, animationSpec = tween(820, easing = FastOutSlowInEasing))
+                themeRevealRadius.animateTo(2400f, animationSpec = tween(820, easing = FastOutSlowInEasing))
             }
         }
         var showShizukuPage by remember { mutableStateOf(false) }
@@ -390,93 +390,12 @@ class MainActivity : ComponentActivity() {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .statusBarsPadding()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Spacer(Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        @Composable
-                        fun FloatingPill(
-                            modifier: Modifier,
-                            content: @Composable RowScope.() -> Unit
-                        ) {
-                            Row(
-                                modifier = modifier
-                                    .height(46.dp)
-                                    .hazeGlass(
-                                        input = HazeInput.Sources(hazeState),
-                                        style = menuGlassStyle,
-                                        performanceMode = HazePerformanceMode.Quality
-                                    ),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                content = content
-                            )
-                        }
-                        FloatingPill(Modifier.weight(0.92f)) {
-                            Text(
-                                "GsRoot",
-                                color = ink,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                        }
-                        val deviceName = Settings.Global.getString(
-                            contentResolver, Settings.Global.DEVICE_NAME
-                        )?.takeIf { it.isNotBlank() } ?: Build.MODEL
-                        FloatingPill(Modifier.weight(1.28f)) {
-                            Text(
-                                deviceName,
-                                color = ink,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .onGloballyPositioned { coordinates ->
-                                    menuButtonCenter = coordinates.positionInRoot() + Offset(
-                                        coordinates.size.width / 2f,
-                                        coordinates.size.height / 2f
-                                    )
-                                }
-                                .hazeGlass(
-                                    input = HazeInput.Sources(hazeState),
-                                    style = menuGlassStyle,
-                                    performanceMode = HazePerformanceMode.Quality
-                                )
-                                .clickable { menuExpanded = !menuExpanded },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Canvas(Modifier.size(21.dp)) {
-                                val stroke = 1.9.dp.toPx()
-                                val left = size.width * 0.12f
-                                val right = size.width * 0.88f
-                                for (line in 0..2) {
-                                    val y = size.height * (0.22f + line * 0.28f)
-                                    drawLine(
-                                        color = ink,
-                                        start = Offset(left, y),
-                                        end = Offset(right, y),
-                                        strokeWidth = stroke,
-                                        cap = StrokeCap.Round
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Spacer(Modifier.height(58.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -661,7 +580,99 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (themeRevealRadius.value > 0f && menuButtonCenter != Offset.Zero) {
+
+            if (!showShizukuPage) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .onGloballyPositioned { coordinates ->
+                                themeButtonCenter = coordinates.positionInRoot() + Offset(
+                                    coordinates.size.width / 2f,
+                                    coordinates.size.height / 2f
+                                )
+                            }
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
+                            )
+                            .clickable { themeRevealKey++; onToggleTheme() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (darkTheme) "☀" else "☾",
+                            color = ink,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    val deviceName = Settings.Global.getString(
+                        contentResolver, Settings.Global.DEVICE_NAME
+                    )?.takeIf { it.isNotBlank() } ?: Build.MODEL
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            deviceName,
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = ink,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .hazeGlass(
+                                input = HazeInput.Sources(hazeState),
+                                style = menuGlassStyle,
+                                performanceMode = HazePerformanceMode.Quality
+                            )
+                            .clickable { menuExpanded = !menuExpanded },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(Modifier.size(21.dp)) {
+                            val stroke = 1.9.dp.toPx()
+                            val left = size.width * 0.12f
+                            val right = size.width * 0.88f
+                            for (line in 0..2) {
+                                val y = size.height * (0.22f + line * 0.28f)
+                                drawLine(
+                                    color = ink,
+                                    start = Offset(left, y),
+                                    end = Offset(right, y),
+                                    strokeWidth = stroke,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
                 Canvas(Modifier.fillMaxSize()) {
                     val radius = themeRevealRadius.value
                     val waveColor = if (darkTheme) Color(0xFF70B7FF) else Color(0xFF8ABFFF)
@@ -672,17 +683,17 @@ class MainActivity : ComponentActivity() {
                                 waveColor.copy(alpha = 0.16f),
                                 Color.Transparent
                             ),
-                            center = menuButtonCenter,
+                            center = themeButtonCenter,
                             radius = radius.coerceAtLeast(1f)
                         ),
                         radius = radius,
-                        center = menuButtonCenter
+                        center = themeButtonCenter
                     )
-                    val progress = (radius / 1900f).coerceIn(0f, 1f)
+                    val progress = (radius / 2400f).coerceIn(0f, 1f)
                     drawCircle(
                         color = waveColor.copy(alpha = 0.22f * (1f - progress)),
                         radius = radius,
-                        center = menuButtonCenter,
+                        center = themeButtonCenter,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                     )
                 }
