@@ -630,10 +630,7 @@ class MainActivity : ComponentActivity() {
 
             // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage) {
-                val deviceName = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
-                    ?.takeIf { it.isNotBlank() }
-                    ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
-                    ?: "我的设备"
+                val deviceName = resolveDisplayDeviceName()
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -644,7 +641,7 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp * (1f - titleCollapseProgress))
+                            .height(76.dp * (1f - titleCollapseProgress))
                             .graphicsLayer {
                                 alpha = 1f - titleCollapseProgress
                                 translationY = -10.dp.toPx() * titleCollapseProgress
@@ -655,13 +652,13 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 "GsRoot",
                                 color = ink,
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 "系统工具 · 设备管理",
                                 color = secondaryText,
-                                style = MaterialTheme.typography.labelSmall
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -669,7 +666,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                     Box(
@@ -713,23 +710,31 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Row(
-                        modifier=Modifier.weight(1f).height(46.dp)
-                            .onGloballyPositioned { coordinates ->
-                                val p=coordinates.positionInRoot()
-                                deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
-                            }
-                            .then(if(Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
-                                input=HazeInput.Sources(hazeState),style=menuGlassStyle,performanceMode=HazePerformanceMode.Quality
-                            ) else Modifier),
-                        verticalAlignment=Alignment.CenterVertically,
-                        horizontalArrangement=Arrangement.Center
+                    Box(
+                        modifier=Modifier.weight(1f).height(46.dp),
+                        contentAlignment=Alignment.Center
                     ) {
-                        if(Build.VERSION.SDK_INT < 33) Text(
-                            deviceName,modifier=Modifier.padding(horizontal=14.dp),color=ink,
-                            style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
-                            overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
+                        Row(
+                            modifier=Modifier
+                                .wrapContentWidth()
+                                .widthIn(max=210.dp)
+                                .height(46.dp)
+                                .onGloballyPositioned { coordinates ->
+                                    val p=coordinates.positionInRoot()
+                                    deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                                }
+                                .then(if(Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
+                                    input=HazeInput.Sources(hazeState),style=menuGlassStyle,performanceMode=HazePerformanceMode.Quality
+                                ) else Modifier),
+                            verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.Center
+                        ) {
+                            if(Build.VERSION.SDK_INT < 33) Text(
+                                deviceName,modifier=Modifier.padding(horizontal=14.dp),color=ink,
+                                style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
+                                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Box(
                         modifier=Modifier.size(46.dp)
@@ -810,10 +815,7 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=Settings.Global.getString(contentResolver,Settings.Global.DEVICE_NAME)
-                                ?.takeIf { it.isNotBlank() }
-                                ?: Settings.Secure.getString(contentResolver,"bluetooth_name")?.takeIf { it.isNotBlank() }
-                                ?: "我的设备",
+                            deviceName=resolveDisplayDeviceName(),
                             open=menuExpanded,dark=darkTheme,
                             onToggleTheme={
                                 val decorView=window.decorView
@@ -1280,6 +1282,19 @@ class MainActivity : ComponentActivity() {
                 rootController.start(port)
             }
             .show()
+    }
+
+    private fun resolveDisplayDeviceName(): String {
+        val tablet = resources.configuration.smallestScreenWidthDp >= 600
+        val fallback = if (tablet) "我的平板" else "我的手机"
+        val candidate = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+            ?.takeIf { it.isNotBlank() }
+            ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
+            ?: return fallback
+        // OEM defaults often expose raw product/model identifiers. Prefer a readable
+        // Chinese device label unless the owner has explicitly named the device.
+        val looksLikeModel = candidate.matches(Regex("^[A-Za-z0-9._-]{4,}$"))
+        return if (looksLikeModel) fallback else candidate.take(18)
     }
 
     private fun shareRootReport() {
