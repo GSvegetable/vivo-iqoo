@@ -32,6 +32,8 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    configured=true
    applyPositions()
    theme.configure(dark,"theme","",false,{_,_->},{},{onToggleTheme()})
+   device.supportsLongPressScrub=false
+   menu.supportsLongPressScrub=true
    device.alignment="center"
    device.openDirection="down"
    device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-148f).coerceIn(150f,240f)
