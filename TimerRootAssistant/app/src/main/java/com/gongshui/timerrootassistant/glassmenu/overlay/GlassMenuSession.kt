@@ -333,8 +333,12 @@ internal class GlassMenuSession(
     canvas.drawRoundRect(shown, radius, radius, paint)
     val save = canvas.saveLayerAlpha(shown, (255 * frame.contentProgress).toInt())
     canvas.clipRect(shown)
-    canvas.translate(shown.left, shown.top)
-    canvas.scale(shown.width() / target.width(), shown.height() / target.height())
+    val uniformScale = min(shown.width() / target.width(), shown.height() / target.height())
+    canvas.translate(
+      shown.centerX() - target.width() * uniformScale * .5f,
+      shown.centerY() - target.height() * uniformScale * .5f,
+    )
+    canvas.scale(uniformScale, uniformScale)
     updatePlateRect()
     content.drawPlate(canvas, plateRect, plateAlpha.value, plateRect.centerX(), anchor.config.highlightOpacity, 0f)
     content.draw(canvas, scroll)
