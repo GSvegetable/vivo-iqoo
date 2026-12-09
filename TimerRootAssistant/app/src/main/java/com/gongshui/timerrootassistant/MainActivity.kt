@@ -52,6 +52,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -211,6 +213,13 @@ class MainActivity : ComponentActivity() {
     ) {
         val hazeState = rememberHazeState()
         var menuExpanded by remember { mutableStateOf(false) }
+        val homeScrollState = rememberScrollState()
+        val density = LocalDensity.current
+        val titleCollapseRangePx = with(density) { 72.dp.toPx() }
+        val titleCollapseProgress by remember {
+            derivedStateOf { (homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f) }
+        }
+        val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var deviceAnchorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -428,12 +437,12 @@ class MainActivity : ComponentActivity() {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .statusBarsPadding()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(homeScrollState)
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Spacer(Modifier.height(58.dp))
+                    // Reserve the exact space occupied by the pinned brand + glass controls.
+                    Spacer(Modifier.height(cutoutTopInset + 112.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -625,18 +634,44 @@ class MainActivity : ComponentActivity() {
                     ?.takeIf { it.isNotBlank() }
                     ?: Settings.Secure.getString(contentResolver, "bluetooth_name")?.takeIf { it.isNotBlank() }
                     ?: "我的设备"
-                Row(
+                Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        // The Activity is intentionally fullscreen. Do not consume
-                        // transient status-bar insets here: OEMs can report them for
-                        // the first frames and then clear them, shifting the toolbar.
                         .padding(horizontal = 20.dp)
-                        .padding(top = 18.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(top = cutoutTopInset + 8.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp * (1f - titleCollapseProgress))
+                            .graphicsLayer {
+                                alpha = 1f - titleCollapseProgress
+                                translationY = -10.dp.toPx() * titleCollapseProgress
+                            },
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                "GsRoot",
+                                color = ink,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "系统工具 · 设备管理",
+                                color = secondaryText,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                     Box(
                         modifier = Modifier.size(46.dp)
                             .onGloballyPositioned { coordinates ->
