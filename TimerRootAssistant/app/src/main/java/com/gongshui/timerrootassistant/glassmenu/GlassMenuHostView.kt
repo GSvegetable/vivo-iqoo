@@ -41,10 +41,10 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    val deviceLabel=deviceName.ifBlank { "未知设备" }
    device.items=listOf(
      GlassMenuItemRecord(id="device-name",title=deviceLabel,icon="device"),
-     GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="clock"),
-     GlassMenuItemRecord(id="android-version",title="安卓版本",subtitle=androidVersion,icon="clock"),
-     GlassMenuItemRecord(id="root-status",title="Root 连接",subtitle=rootStatus,icon="check"),
-     GlassMenuItemRecord(id="shizuku-status",title="无线调试服务",subtitle=shizukuStatus.replace("Shizuku", "无线调试"),icon="share")
+     GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="kernel"),
+     GlassMenuItemRecord(id="android-version",title="安卓版本",subtitle=androidVersion,icon="android"),
+     GlassMenuItemRecord(id="root-status",title="Root 连接",subtitle=rootStatus,icon="root"),
+     GlassMenuItemRecord(id="shizuku-status",title="无线调试服务",subtitle=shizukuStatus.replace("Shizuku", "无线调试"),icon="wireless")
    )
    device.configure(dark,"device",deviceLabel,true,{_,index->if(index==0) onDeviceNameRequest()},{ open -> onDeviceOpenChange(open) })
    menu.configure(dark,"menu","",true,{_,index->onSelect(index)},onOpenChange)
