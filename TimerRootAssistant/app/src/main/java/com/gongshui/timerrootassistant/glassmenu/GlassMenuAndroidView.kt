@@ -152,7 +152,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        themeAnimator?.cancel()
        themeAnimator=ValueAnimator.ofFloat(themeMorphProgress,target).apply {
          duration=(1300L * kotlin.math.abs(target-themeMorphProgress)).toLong().coerceAtLeast(1L)
-         interpolator=android.animation.TimeInterpolator { input -> if(input<.5f) 4f*input*input*input else 1f-kotlin.math.pow((-2f*input+2f).toDouble(),3.0).toFloat()/2f }
+         interpolator=android.animation.TimeInterpolator { input -> if(input<.5f) 4f*input*input*input else { val x=-2f*input+2f; 1f-x*x*x/2f } }
          addUpdateListener {
            themeMorphProgress=it.animatedValue as Float
            invalidate(); overlay?.invalidate()
