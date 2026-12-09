@@ -132,8 +132,10 @@ class MainActivity : ComponentActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
-        adbPort = loadAdbPort()
-        deviceName = resolveDisplayDeviceName()
+        adbPort = runCatching { loadAdbPort() }.getOrNull()
+        // Device-name providers differ across OEM builds; this is optional UI data,
+        // so a provider/permission failure must never abort Activity startup.
+        deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
         setContent {
             var darkTheme by remember {
                 mutableStateOf(
@@ -192,10 +194,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         adbPort?.let { rootController.setPort(it) }
-        Shizuku.addBinderReceivedListener(binderReceivedListener)
-        Shizuku.addBinderDeadListener(binderDeadListener)
-        Shizuku.addRequestPermissionResultListener(permissionResultListener)
-        refreshShizukuStatus()
+        // Shizuku is optional until the user starts its embedded service. Keep a
+        // missing or temporarily unavailable binder from crashing the home screen.
+        runCatching { Shizuku.addBinderReceivedListener(binderReceivedListener) }
+        runCatching { Shizuku.addBinderDeadListener(binderDeadListener) }
+        runCatching { Shizuku.addRequestPermissionResultListener(permissionResultListener) }
+        runCatching { refreshShizukuStatus() }
     }
 
     @Composable
@@ -231,7 +235,11 @@ class MainActivity : ComponentActivity() {
             animationSpec = tween(520, easing = FastOutSlowInEasing),
             label = "theme-icon-morph"
         )
-        val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+        val cutoutTopInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+        } else {
+            0.dp
+        }
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var deviceAnchorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -929,7 +937,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshShizukuStatus() {
-        if (!Shizuku.pingBinder()) {
+        val binderAlive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        if (!binderAlive) {
             shizukuStatus = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
             return
         }
