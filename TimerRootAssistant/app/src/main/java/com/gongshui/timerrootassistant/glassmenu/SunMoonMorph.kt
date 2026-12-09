@@ -41,6 +41,9 @@ internal object SunMoonMorph {
     val save = canvas.save()
     canvas.translate(left, top)
     canvas.scale(scale, scale)
+    // The crescent and its decorative stars are optically weighted to the upper-right
+    // in the source coordinate space. Shift the complete morph group as it becomes a moon.
+    canvas.translate(-4.5f * s, -1f * s)
 
     val radius = lerp(7f, 10.5f, seg(s, .25f, .75f))
     val moonShift = seg(s, .25f, .9f)
