@@ -633,7 +633,7 @@ class MainActivity : ComponentActivity() {
                         // transient status-bar insets here: OEMs can report them for
                         // the first frames and then clear them, shifting the toolbar.
                         .padding(horizontal = 20.dp)
-                        .padding(top = 12.dp, bottom = 12.dp),
+                        .padding(top = 18.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
