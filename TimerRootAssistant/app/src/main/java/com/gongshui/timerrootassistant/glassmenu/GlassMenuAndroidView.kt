@@ -120,14 +120,15 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    val foreground=if(isDark()) Color.WHITE else Color.rgb(28,28,30)
    iconPaint.color=foreground; labelPaint.color=foreground
    val cx=width/2f; val cy=height/2f
+   iconPaint.strokeWidth=if(contentKind=="menu") 1.9f*density else 1.7f*density
    when(contentKind) {
      "theme" -> {
        val r=min(width,height)*.31f
        if(isDark()) {
-         c.drawCircle(cx,cy,r*.48f,iconPaint)
+         c.drawCircle(cx,cy,r*.34f,iconPaint)
          for(i in 0..7) {
            val a=Math.PI*i/4.0
-           val inner=r*.70f; val outer=r
+           val inner=r*.68f; val outer=r
            c.drawLine(cx+kotlin.math.cos(a).toFloat()*inner,cy+kotlin.math.sin(a).toFloat()*inner,
              cx+kotlin.math.cos(a).toFloat()*outer,cy+kotlin.math.sin(a).toFloat()*outer,iconPaint)
          }
@@ -146,8 +147,14 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        c.drawText(text,0,text.length,12f*density,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
      }
      else -> {
-       val left=width*.24f; val right=width*.76f
-       for(i in 0..2) { val y=height*(.28f+i*.22f); c.drawLine(left,y,right,y,iconPaint) }
+       // Hand-drawn, optically centered iOS-style menu glyph.
+       val centerX=width*.5f
+       val ys=floatArrayOf(height*.34f,height*.50f,height*.66f)
+       val halfWidths=floatArrayOf(width*.27f,width*.34f,width*.24f)
+       for(i in 0..2) {
+         val y=ys[i]
+         c.drawLine(centerX-halfWidths[i],y,centerX+halfWidths[i],y,iconPaint)
+       }
      }
    }
    node.endRecording()
