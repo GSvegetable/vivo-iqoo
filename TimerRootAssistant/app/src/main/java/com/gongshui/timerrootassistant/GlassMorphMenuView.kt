@@ -6,6 +6,7 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -29,7 +30,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
     private val trigger = RectF()
     private val menu = RectF()
     private val live = RectF()
-    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val clipPath = Path()
     private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 15f * density
@@ -50,6 +51,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
     private var velocity = 0f
     private var lastFrame = 0L
     private var onSelect: ((Int) -> Unit)? = null
+    private var onDismiss: (() -> Unit)? = null
     private var labels = listOf("无线调试与 Shizuku", "检测设备信息", "检查 Root 通道", "分享诊断报告")
     private val rowHeight get() = 48f * density
     private val menuWidth get() = 264f * density
@@ -64,10 +66,11 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         }
     }
 
-    fun configure(anchor: RectF, open: Boolean, isDark: Boolean, select: (Int) -> Unit) {
+    fun configure(anchor: RectF, open: Boolean, isDark: Boolean, dismiss: () -> Unit, select: (Int) -> Unit) {
         trigger.set(anchor)
         dark = isDark
         onSelect = select
+        onDismiss = dismiss
         val left = (trigger.right - menuWidth).coerceIn(12f * density, max(width - menuWidth - 12f * density, 12f * density))
         val top = trigger.bottom + 9f * density
         menu.set(left, top, left + menuWidth, top + menuHeight)
@@ -130,10 +133,12 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         p.setFloatUniform("opacity", t)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), glassPaint)
 
-        if (t > .82f) {
-            val alpha = ((t - .82f) / .18f * 255f).toInt().coerceIn(0, 255)
+        if (t > .35f) {
+            val alpha = ((t - .35f) / .65f * 255f).toInt().coerceIn(0, 255)
             val save = canvas.save()
-            canvas.clipRoundRect(live, min(28f * density, live.height() / 2f), min(28f * density, live.height() / 2f))
+            clipPath.reset()
+            clipPath.addRoundRect(live, min(28f * density, live.height() / 2f), min(28f * density, live.height() / 2f), Path.Direction.CW)
+            canvas.clipPath(clipPath)
             textPaint.alpha = alpha
             iconPaint.alpha = alpha
             labels.forEachIndexed { index, label ->
@@ -176,6 +181,14 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
         visibility = INVISIBLE
         try {
             val c = Canvas(backdrop!!)
+            val rootLocation = IntArray(2)
+            val overlayLocation = IntArray(2)
+            root.getLocationInWindow(rootLocation)
+            getLocationInWindow(overlayLocation)
+            c.translate(
+                (rootLocation[0] - overlayLocation[0]).toFloat(),
+                (rootLocation[1] - overlayLocation[1]).toFloat()
+            )
             root.draw(c)
         } finally {
             visibility = old
@@ -190,6 +203,7 @@ internal class GlassMorphMenuView(context: Context) : View(context), Choreograph
                 if (row in labels.indices) onSelect?.invoke(row)
             } else {
                 expanded = false
+                onDismiss?.invoke()
                 Choreographer.getInstance().postFrameCallback(this)
             }
             return true
