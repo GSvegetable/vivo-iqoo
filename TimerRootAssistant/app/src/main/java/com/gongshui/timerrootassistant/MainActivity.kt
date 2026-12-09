@@ -642,7 +642,7 @@ class MainActivity : ComponentActivity() {
 
             // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage) {
-                val deviceName = resolveDisplayDeviceName()
+                val displayDeviceName = this@MainActivity.deviceName.orEmpty()
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -755,7 +755,7 @@ class MainActivity : ComponentActivity() {
                             horizontalArrangement=Arrangement.Center
                         ) {
                             Text(
-                                deviceName,modifier=Modifier.padding(horizontal=14.dp),
+                                displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
                                 color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
                                 style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -841,7 +841,7 @@ class MainActivity : ComponentActivity() {
                             RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=deviceName.orEmpty(),
+                            deviceName=displayDeviceName,
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
