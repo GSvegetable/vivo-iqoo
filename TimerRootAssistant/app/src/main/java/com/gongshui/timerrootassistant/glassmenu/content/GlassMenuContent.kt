@@ -38,7 +38,7 @@ private object Metrics {
   const val TrailingInset = 24f
   const val TitleSize = 17f
   const val SubtitleSize = 13f
-  const val IconSize = 19.5f
+  const val IconSize = 21.5f
 }
 internal class GlassMenuContent(
   private val context: Context,
@@ -195,7 +195,7 @@ internal class GlassMenuContent(
         if (slot != null) {
           drawIconView(canvas, slot, center, centerY, alpha)
         } else {
-          drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
+          drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.5f)
         }
       }
       titlePaint.color = color
