@@ -66,7 +66,11 @@ class RootController(private val context: Context) {
 
     /** Starts the full flow. [port] is the local wireless debugging port. */
     fun start(port: Int) {
-        if (busy) return
+        if (busy || rootReady || sessionLive) return
+        if (needsReboot) {
+            phaseDetail = "上次运行留下了需要重启清理的内核状态。请先重启设备，再重新尝试。"
+            return
+        }
         busy = true
         reset()
         executor.execute {
@@ -411,6 +415,14 @@ class RootController(private val context: Context) {
             appendReport("[设备端日志尾部]")
             appendReport(log)
         }
+        // A failed attempt must not leave stale ADB control or exploit streams
+        // alive; the next attempt starts from a clean transport state.
+        runCatching { exploitSession?.close() }
+        runCatching { deploySession?.close() }
+        exploitSession = null
+        exploitShell = null
+        deploySession = null
+        deployShell = null
         post {
             phase = Phase.FAILED
             phaseTitle = "未完成"
