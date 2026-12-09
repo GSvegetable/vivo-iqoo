@@ -455,7 +455,7 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Reserve the exact space occupied by the pinned brand + glass controls.
-                    Spacer(Modifier.height(cutoutTopInset + 204.dp))
+                    Spacer(Modifier.height(cutoutTopInset + 150.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -717,14 +717,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Box(
-                        modifier=Modifier.weight(1f).height(100.dp),
+                        modifier=Modifier.weight(1f).height(46.dp),
                         contentAlignment=Alignment.Center
                     ) {
                         Row(
                             modifier=Modifier
                                 .wrapContentWidth()
                                 .widthIn(min=120.dp,max=210.dp)
-                                .height(100.dp)
+                                .height(46.dp)
                                 .onGloballyPositioned { coordinates ->
                                     val p=coordinates.positionInRoot()
                                     deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
@@ -738,7 +738,7 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
                                 color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style=MaterialTheme.typography.titleMedium,fontSize=51.sp,
+                                style=MaterialTheme.typography.titleMedium,fontSize=22.sp,
                                 fontWeight=FontWeight.SemiBold,maxLines=1,
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
