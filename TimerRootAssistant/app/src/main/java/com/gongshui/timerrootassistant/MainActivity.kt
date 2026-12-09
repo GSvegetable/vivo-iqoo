@@ -2,6 +2,7 @@ package com.gongshui.timerrootassistant
 
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
+import android.graphics.Bitmap
 import android.content.Intent
 import android.view.View
 import android.content.pm.PackageManager
@@ -42,18 +43,23 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.hazeSource
@@ -195,11 +201,14 @@ class MainActivity : ComponentActivity() {
         var menuExpanded by remember { mutableStateOf(false) }
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
+        var themeSnapshot by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
         val themeRevealRadius = remember { Animatable(0f) }
         LaunchedEffect(themeRevealKey) {
             if (themeRevealKey > 0) {
                 themeRevealRadius.snapTo(0f)
                 themeRevealRadius.animateTo(2400f, animationSpec = tween(820, easing = FastOutSlowInEasing))
+                themeSnapshot = null
+                themeRevealRadius.snapTo(0f)
             }
         }
         var showShizukuPage by remember { mutableStateOf(false) }
@@ -624,7 +633,22 @@ class MainActivity : ComponentActivity() {
                                 style = circleGlassStyle,
                                 performanceMode = HazePerformanceMode.Quality
                             )
-                            .clickable { themeRevealKey++; onToggleTheme() },
+                            .clickable {
+                                val decorView = window.decorView
+                                if (decorView.width > 0 && decorView.height > 0) {
+                                    runCatching {
+                                        val snapshot = Bitmap.createBitmap(
+                                            decorView.width,
+                                            decorView.height,
+                                            Bitmap.Config.ARGB_8888
+                                        )
+                                        decorView.draw(android.graphics.Canvas(snapshot))
+                                        themeSnapshot = snapshot.asImageBitmap()
+                                    }
+                                }
+                                themeRevealKey++
+                                onToggleTheme()
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -691,7 +715,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
+            if (themeSnapshot != null && themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val radius = themeRevealRadius.value
+                    val revealPath = Path().apply {
+                        addCircle(themeButtonCenter, radius)
+                    }
+                    clipPath(revealPath, clipOp = ClipOp.Difference) {
+                        drawImage(
+                            themeSnapshot!!,
+                            dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                        )
+                    }
+                }
+            } else if (themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
                 Canvas(Modifier.fillMaxSize()) {
                     val radius = themeRevealRadius.value
                     val waveColor = if (darkTheme) Color(0xFF70B7FF) else Color(0xFF8ABFFF)
