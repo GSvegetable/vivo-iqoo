@@ -8,6 +8,9 @@ on:
       - "TimerRootAssistant/**"
       - "third_party/**"
       - ".github/workflows/gsroot-android-build.yml"
+  pull_request:
+    branches:
+      - "assistant-app/0.5.5-menu-device-polish"
   workflow_dispatch:
 
 permissions:
