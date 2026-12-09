@@ -120,7 +120,9 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    val foreground=if(isDark()) Color.WHITE else Color.rgb(28,28,30)
    iconPaint.color=foreground; labelPaint.color=foreground
    val cx=width/2f; val cy=height/2f
-   iconPaint.strokeWidth=2.0f*density\n   iconPaint.strokeCap=Paint.Cap.ROUND\n   iconPaint.strokeJoin=Paint.Join.ROUND
+   iconPaint.strokeWidth=2.0f*density
+   iconPaint.strokeCap=Paint.Cap.ROUND
+   iconPaint.strokeJoin=Paint.Join.ROUND
    when(contentKind) {
      "theme" -> {
        val r=min(width,height)*.31f
