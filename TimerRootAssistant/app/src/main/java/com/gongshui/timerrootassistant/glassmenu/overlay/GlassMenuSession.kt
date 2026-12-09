@@ -86,7 +86,11 @@ internal class GlassMenuSession(
 
     val top = insets.top.toFloat()
     val bottom = windowHeight - insets.bottom.toFloat()
-    maximumHeight = bottom - top - margin
+    maximumHeight = if (anchor.openDirection == "down") {
+      (bottom - source.top - margin).coerceAtLeast(1f * density)
+    } else {
+      bottom - top - margin
+    }
     val height = min(content.height, maximumHeight)
     maximumScroll = max(content.height - height, 0f)
     val width = content.width
