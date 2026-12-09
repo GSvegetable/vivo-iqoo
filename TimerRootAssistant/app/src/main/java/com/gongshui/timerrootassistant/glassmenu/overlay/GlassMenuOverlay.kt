@@ -303,7 +303,9 @@ internal class GlassMenuOverlay private constructor(
     if (framePending || !isAttachedToWindow) return
     framePending = true
     lastFrameNanos = 0L
-    animationScale = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    animationScale = runCatching {
+      Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }.getOrDefault(1f).coerceAtLeast(0f)
     Choreographer.getInstance().postFrameCallback(this)
   }
 
