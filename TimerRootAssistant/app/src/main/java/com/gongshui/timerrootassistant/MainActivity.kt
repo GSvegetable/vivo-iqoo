@@ -711,17 +711,19 @@ class MainActivity : ComponentActivity() {
                             val stroke=1.8.dp.toPx()
                             val progress=themeIconProgress.coerceIn(0f,1f)
                             if(progress<.999f) {
-                                val moonY=c.y+progress*r*.58f
+                                val moonY=c.y+progress*r*.48f
                                 val moon=Path().apply {
-                                    moveTo(c.x+r*.30f,moonY-r*.88f)
-                                    cubicTo(c.x-r*.78f,moonY-r*.62f,c.x-r*.78f,moonY+r*.62f,c.x+r*.30f,moonY+r*.88f)
-                                    moveTo(c.x+r*.30f,moonY-r*.88f)
-                                    cubicTo(c.x-r*.10f,moonY-r*.30f,c.x-r*.10f,moonY+r*.30f,c.x+r*.30f,moonY+r*.88f)
+                                    moveTo(c.x+r*.16f,moonY-r*.86f)
+                                    cubicTo(c.x-r*.92f,moonY-r*.70f,c.x-r*.92f,moonY+r*.70f,c.x+r*.16f,moonY+r*.86f)
+                                    cubicTo(c.x+r*.38f,moonY+r*.88f,c.x+r*.48f,moonY+r*.76f,c.x+r*.38f,moonY+r*.62f)
+                                    cubicTo(c.x-r*.10f,moonY+r*.30f,c.x-r*.10f,moonY-r*.30f,c.x+r*.38f,moonY-r*.62f)
+                                    cubicTo(c.x+r*.48f,moonY-r*.76f,c.x+r*.38f,moonY-r*.88f,c.x+r*.16f,moonY-r*.86f)
+                                    close()
                                 }
-                                drawPath(moon,Color.White.copy(alpha=1f-progress),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round))
+                                drawPath(moon,Color.White.copy(alpha=1f-progress))
                             }
                             if(progress>.001f) {
-                                val sunY=c.y+(1f-progress)*r*.58f
+                                val sunY=c.y+(1f-progress)*r*.48f
                                 drawArc(
                                     color=Color.White.copy(alpha=progress),
                                     startAngle=180f,sweepAngle=-180f,useCenter=false,
