@@ -588,7 +588,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Text(
-                        "GsRoot 0.5.2-dev1 · Shizuku 身份以实际检测结果为准",
+                        "GsRoot 0.5.3-dev1 · Shizuku 身份以实际检测结果为准",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 18.dp),
@@ -750,13 +750,6 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.padding(vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text(if (darkTheme) "切换至日间模式" else "切换至夜间模式") },
-                                    leadingIcon = {
-                                        Text(if (darkTheme) "☀" else "☾", style = MaterialTheme.typography.titleMedium)
-                                    },
-                                    onClick = { menuExpanded = false; themeRevealKey++; onToggleTheme() }
-                                )
                                 DropdownMenuItem(
                                     text = { Text("无线调试与 Shizuku") },
                                     onClick = { menuExpanded = false; showShizukuPage = true }
@@ -1054,7 +1047,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.5.1-dev1")
+        appendReportLine("GsRoot 0.5.3-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
