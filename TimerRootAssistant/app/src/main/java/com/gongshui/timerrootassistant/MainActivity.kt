@@ -629,7 +629,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Text(
-                        "GsRoot 0.5.5-dev1 · Shizuku 身份以实际检测结果为准",
+                        "GsRoot 0.5.6-dev1 · Shizuku 身份以实际检测结果为准",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 18.dp),
@@ -1218,7 +1218,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.5.5-dev1")
+        appendReportLine("GsRoot 0.5.6-dev1")
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
