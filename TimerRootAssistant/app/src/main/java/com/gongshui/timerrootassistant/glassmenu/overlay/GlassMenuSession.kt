@@ -135,9 +135,16 @@ internal class GlassMenuSession(
   }
 
   fun reopen() {
+    // A rapid close/open reverses the morph on the same session. Re-record the
+    // text RenderNode so stale/evicted GPU content cannot leave an empty menu.
+    rowsDirty = true
+    plateVisible = false
+    activeRow = null
     expanded = true
     animating = true
     motion.retarget(true)
+    overlay.invalidate()
+    overlay.requestFrame()
   }
 
   fun close() {
@@ -276,11 +283,15 @@ internal class GlassMenuSession(
     val node = rowsNode ?: return null
     val width = target.width().toInt()
     val height = target.height().toInt()
-    if (rowsDirty) {
-      rowsDirty = false
+    if (rowsDirty || !node.hasDisplayList()) {
       node.setPosition(0, 0, width, height)
-      content.draw(node.beginRecording(width, height), scroll)
-      node.endRecording()
+      val recording = node.beginRecording(width, height)
+      try {
+        content.draw(recording, scroll)
+      } finally {
+        node.endRecording()
+      }
+      rowsDirty = false
     }
     return node
   }
