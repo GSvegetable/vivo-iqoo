@@ -448,7 +448,7 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Reserve the exact space occupied by the pinned brand + glass controls.
-                    Spacer(Modifier.height(cutoutTopInset + 112.dp))
+                    Spacer(Modifier.height(cutoutTopInset + 150.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
