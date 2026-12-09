@@ -820,7 +820,8 @@ class MainActivity : ComponentActivity() {
                                 menuAnchorBounds.bottom
                             ),
                             menuExpanded,
-                            darkTheme
+                            darkTheme,
+                            dismiss = { menuExpanded = false }
                         ) { selected ->
                             menuExpanded = false
                             when (selected) {
@@ -834,6 +835,25 @@ class MainActivity : ComponentActivity() {
                     onRelease = { it.dispose() }
                 )
             }
+            if (!showShizukuPage && menuExpanded && Build.VERSION.SDK_INT < 33) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 70.dp, end = 20.dp)
+                ) {
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(text = { Text("无线调试与 Shizuku") }, onClick = { menuExpanded = false; showShizukuPage = true })
+                        DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
+                        DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
+                        DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
+                    }
+                }
+            }
+
         }
     }
 
