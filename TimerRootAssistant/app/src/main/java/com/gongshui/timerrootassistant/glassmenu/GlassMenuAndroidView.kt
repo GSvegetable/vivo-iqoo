@@ -120,7 +120,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    val foreground=if(isDark()) Color.WHITE else Color.rgb(28,28,30)
    iconPaint.color=foreground; labelPaint.color=foreground
    val cx=width/2f; val cy=height/2f
-   iconPaint.strokeWidth=if(contentKind=="menu") 1.9f*density else 1.7f*density
+   iconPaint.strokeWidth=2.0f*density\n   iconPaint.strokeCap=Paint.Cap.ROUND\n   iconPaint.strokeJoin=Paint.Join.ROUND
    when(contentKind) {
      "theme" -> {
        val r=min(width,height)*.31f
@@ -128,15 +128,17 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
          c.drawCircle(cx,cy,r*.34f,iconPaint)
          for(i in 0..7) {
            val a=Math.PI*i/4.0
-           val inner=r*.68f; val outer=r
+           val inner=r*.70f; val outer=r
            c.drawLine(cx+kotlin.math.cos(a).toFloat()*inner,cy+kotlin.math.sin(a).toFloat()*inner,
              cx+kotlin.math.cos(a).toFloat()*outer,cy+kotlin.math.sin(a).toFloat()*outer,iconPaint)
          }
        } else {
+         // A smooth crescent built from two cubic curves; rounded joins/caps keep
+         // the silhouette soft at every scale.
          val moon=Path().apply {
-           moveTo(cx+r*.20f,cy-r)
-           cubicTo(cx-r*.88f,cy-r*.72f,cx-r*.88f,cy+r*.72f,cx+r*.20f,cy+r)
-           cubicTo(cx-r*.34f,cy+r*.34f,cx-r*.34f,cy-r*.34f,cx+r*.20f,cy-r)
+           moveTo(cx+r*.34f,cy-r*.92f)
+           cubicTo(cx-r*.78f,cy-r*.68f,cx-r*.78f,cy+r*.68f,cx+r*.34f,cy+r*.92f)
+           cubicTo(cx-r*.08f,cy+r*.38f,cx-r*.08f,cy-r*.38f,cx+r*.34f,cy-r*.92f)
          }
          c.drawPath(moon,iconPaint)
        }
@@ -147,14 +149,14 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
        c.drawText(text,0,text.length,12f*density,cy-(labelPaint.ascent()+labelPaint.descent())/2f,labelPaint)
      }
      else -> {
-       // Hand-drawn, optically centered iOS-style menu glyph.
+       // Three small, evenly spaced circular dots.
+       iconPaint.style=Paint.Style.FILL
        val centerX=width*.5f
-       val ys=floatArrayOf(height*.34f,height*.50f,height*.66f)
-       val halfWidths=floatArrayOf(width*.27f,width*.34f,width*.24f)
-       for(i in 0..2) {
-         val y=ys[i]
-         c.drawLine(centerX-halfWidths[i],y,centerX+halfWidths[i],y,iconPaint)
-       }
+       val centerY=height*.5f
+       val radius=1.55f*density
+       val gap=5.2f*density
+       for(i in -1..1) c.drawCircle(centerX+i*gap,centerY,radius,iconPaint)
+       iconPaint.style=Paint.Style.STROKE
      }
    }
    node.endRecording()
