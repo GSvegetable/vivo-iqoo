@@ -744,8 +744,9 @@ class MainActivity : ComponentActivity() {
                             verticalAlignment=Alignment.CenterVertically,
                             horizontalArrangement=Arrangement.Center
                         ) {
-                            if(Build.VERSION.SDK_INT < 33) Text(
-                                deviceName,modifier=Modifier.padding(horizontal=14.dp),color=ink,
+                            Text(
+                                deviceName,modifier=Modifier.padding(horizontal=14.dp),
+                                color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
                                 style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
