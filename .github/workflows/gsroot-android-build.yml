@@ -25,17 +25,28 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Patch Shizuku Gradle 9 compatibility
+      - name: Patch Shizuku Gradle 9 and AGP 9 compatibility
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          path = Path("third_party/Shizuku/api/demo-hidden-api-stub/build.gradle")
-          source = path.read_text()
-          old = 'sourceCompatibility = "11"\ntargetCompatibility = "11"'
-          new = 'java {\n    sourceCompatibility = JavaVersion.VERSION_11\n    targetCompatibility = JavaVersion.VERSION_11\n}'
-          if old not in source:
+
+          # Gradle 9 removed the legacy Java convention properties.
+          java_file = Path("third_party/Shizuku/api/demo-hidden-api-stub/build.gradle")
+          java_source = java_file.read_text()
+          java_old = 'sourceCompatibility = "11"\ntargetCompatibility = "11"'
+          java_new = 'java {\n    sourceCompatibility = JavaVersion.VERSION_11\n    targetCompatibility = JavaVersion.VERSION_11\n}'
+          if java_old not in java_source:
               raise SystemExit("Unexpected Shizuku hidden-api-stub Gradle file; refusing an unsafe patch")
-          path.write_text(source.replace(old, new))
+          java_file.write_text(java_source.replace(java_old, java_new))
+
+          # AGP 9 has built-in Kotlin support; applying the legacy Kotlin Android
+          # plugin a second time is now a fatal configuration error.
+          kotlin_file = Path("third_party/Shizuku/server/build.gradle")
+          kotlin_source = kotlin_file.read_text()
+          kotlin_old = "    id 'org.jetbrains.kotlin.android'\n"
+          if kotlin_source.count(kotlin_old) != 1:
+              raise SystemExit("Unexpected Shizuku server Gradle plugins; refusing an unsafe patch")
+          kotlin_file.write_text(kotlin_source.replace(kotlin_old, "", 1))
           PY
 
       - name: Set up JDK 21
