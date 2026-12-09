@@ -151,7 +151,8 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
      else if(previousThemeDark!=dark) {
        themeAnimator?.cancel()
        themeAnimator=ValueAnimator.ofFloat(themeMorphProgress,target).apply {
-         duration=520L
+         duration=(1300L * kotlin.math.abs(target-themeMorphProgress)).toLong().coerceAtLeast(1L)
+         interpolator=android.animation.TimeInterpolator { input -> if(input<.5f) 4f*input*input*input else 1f-kotlin.math.pow((-2f*input+2f).toDouble(),3.0).toFloat()/2f }
          addUpdateListener {
            themeMorphProgress=it.animatedValue as Float
            invalidate(); overlay?.invalidate()
@@ -200,37 +201,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    iconPaint.strokeJoin=Paint.Join.ROUND
    when(contentKind) {
      "theme" -> {
-       val r=min(width,height)*.34f
-       val progress=themeMorphProgress.coerceIn(0f,1f)
-       iconPaint.strokeCap=Paint.Cap.ROUND
-       iconPaint.strokeJoin=Paint.Join.ROUND
-       if(progress<.999f) {
-         iconPaint.alpha=((1f-progress)*255f).toInt()
-         iconPaint.style=Paint.Style.FILL
-         val moonY=cy+progress*r*.48f
-         val moon=Path().apply {
-           moveTo(cx+r*.16f,moonY-r*.86f)
-           cubicTo(cx-r*.92f,moonY-r*.70f,cx-r*.92f,moonY+r*.70f,cx+r*.16f,moonY+r*.86f)
-           cubicTo(cx+r*.38f,moonY+r*.88f,cx+r*.48f,moonY+r*.76f,cx+r*.38f,moonY+r*.62f)
-           cubicTo(cx-r*.10f,moonY+r*.30f,cx-r*.10f,moonY-r*.30f,cx+r*.38f,moonY-r*.62f)
-           cubicTo(cx+r*.48f,moonY-r*.76f,cx+r*.38f,moonY-r*.88f,cx+r*.16f,moonY-r*.86f)
-           close()
-         }
-         c.drawPath(moon,iconPaint)
-       }
-       if(progress>.001f) {
-         iconPaint.alpha=(progress*255f).toInt()
-         iconPaint.style=Paint.Style.STROKE
-         val sunY=cy+(1f-progress)*r*.48f
-         val sun=Path().apply {
-           moveTo(cx-r,sunY)
-           cubicTo(cx-r*.78f,sunY-r*.98f,cx+r*.78f,sunY-r*.98f,cx+r,sunY)
-         }
-         c.drawPath(sun,iconPaint)
-         c.drawLine(cx-r,sunY,cx+r,sunY,iconPaint)
-       }
-       iconPaint.alpha=255
-       iconPaint.style=Paint.Style.STROKE
+       SunMoonMorph.draw(c, width.toFloat(), height.toFloat(), themeMorphProgress, foreground)
      }
      "device" -> {
        val available=(width-24f*density).coerceAtLeast(1f)
