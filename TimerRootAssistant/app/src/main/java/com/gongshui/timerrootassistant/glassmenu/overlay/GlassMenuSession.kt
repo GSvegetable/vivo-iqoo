@@ -402,7 +402,7 @@ internal class GlassMenuSession(
         scrubSelectionMode = false
         when {
           dismissOnUp && !touchMoved -> overlay.requestClose()
-          row != null && !scrolling && (wasScrubbing || !touchMoved) -> select(row.index)
+          row != null && !scrolling && (wasScrubbing || touchInside) -> select(row.index)
           else -> highlight(null, immediate = false)
         }
       }
