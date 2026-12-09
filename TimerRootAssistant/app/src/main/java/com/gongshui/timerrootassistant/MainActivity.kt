@@ -132,8 +132,8 @@ class MainActivity : ComponentActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
-        adbPort = loadAdbPort()
-        deviceName = resolveDisplayDeviceName()
+        adbPort = runCatching { loadAdbPort() }.getOrNull()
+        deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
         setContent {
             var darkTheme by remember {
                 mutableStateOf(
@@ -192,9 +192,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         adbPort?.let { rootController.setPort(it) }
-        Shizuku.addBinderReceivedListener(binderReceivedListener)
-        Shizuku.addBinderDeadListener(binderDeadListener)
-        Shizuku.addRequestPermissionResultListener(permissionResultListener)
+        // Shizuku is optional; provider failures must not block the main screen.
+        runCatching { Shizuku.addBinderReceivedListener(binderReceivedListener) }
+        runCatching { Shizuku.addBinderDeadListener(binderDeadListener) }
+        runCatching { Shizuku.addRequestPermissionResultListener(permissionResultListener) }
         refreshShizukuStatus()
     }
 
@@ -899,13 +900,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshShizukuStatus()
+        runCatching { refreshShizukuStatus() }
     }
 
     override fun onDestroy() {
-        Shizuku.removeBinderReceivedListener(binderReceivedListener)
-        Shizuku.removeBinderDeadListener(binderDeadListener)
-        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+        runCatching { Shizuku.removeBinderReceivedListener(binderReceivedListener) }
+        runCatching { Shizuku.removeBinderDeadListener(binderDeadListener) }
+        runCatching { Shizuku.removeRequestPermissionResultListener(permissionResultListener) }
         pairingExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -916,12 +917,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshShizukuStatus() {
-        if (!Shizuku.pingBinder()) {
-            shizukuStatus = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
-            return
-        }
-
         try {
+            if (!Shizuku.pingBinder()) {
+                shizukuStatus = "内置 Shizuku 服务：尚未启动或连接不可用。请先完成本应用的配对与启动步骤。"
+                return
+            }
             val permission = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
             val identity = if (!permission) {
                 "尚未授权，授权后再读取服务 UID"
@@ -933,8 +933,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             shizukuStatus = "Shizuku：服务在线\n运行身份：$identity\n本应用授权：${if (permission) "已授权" else "尚未授权"}"
-        } catch (e: Exception) {
-            shizukuStatus = "Shizuku：服务响应异常（${e.javaClass.simpleName}）。请检查服务状态后再检测。"
+        } catch (t: Throwable) {
+            shizukuStatus = "Shizuku：当前不可用（${t.javaClass.simpleName}）。主界面仍可正常使用。"
         }
     }
 
