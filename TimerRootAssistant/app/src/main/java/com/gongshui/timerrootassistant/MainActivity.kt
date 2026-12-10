@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
         // Activity Context is not attached during property initialization.
         // Load preferences only after super.onCreate() to avoid launch-time crash.
         adbPort = loadAdbPort()
-        deviceName = resolveDisplayDeviceName()
+        deviceName = runCatching { resolveDisplayDeviceName() }.getOrNull()
         setContent {
             var darkTheme by remember {
                 mutableStateOf(
