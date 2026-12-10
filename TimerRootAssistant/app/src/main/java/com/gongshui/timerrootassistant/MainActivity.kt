@@ -232,7 +232,9 @@ class MainActivity : ComponentActivity() {
         val density = LocalDensity.current
         val titleCollapseRangePx = with(density) { 72.dp.toPx() }
         val titleCollapseProgress by remember {
-            derivedStateOf { (homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f) }
+            derivedStateOf {
+                FastOutSlowInEasing.transform((homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f))
+            }
         }
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
@@ -660,10 +662,10 @@ class MainActivity : ComponentActivity() {
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    Color(0xFFE7EAED),
-                                    Color(0xFFD2D6DB),
-                                    Color(0xFFBFC5CC).copy(alpha = 0.92f),
-                                    Color(0xFFBFC5CC).copy(alpha = 0.34f),
+                                    if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
+                                    if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
+                                    (if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)).copy(alpha = 0.92f),
+                                    (if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)).copy(alpha = 0.38f),
                                     Color.Transparent
                                 )
                             )
