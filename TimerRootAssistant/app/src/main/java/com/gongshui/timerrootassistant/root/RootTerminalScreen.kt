@@ -1,48 +1,25 @@
 package com.gongshui.timerrootassistant.root
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * The live root terminal.
- *
- * Everything below the input field is the real output of the exploit process
- * running on the device as the ADB shell user.  When the exploit lands, the
- * terminal turns into an interactive uid 0 shell.
- */
 @Composable
 fun RootTerminalScreen(
     controller: RootController,
@@ -53,128 +30,99 @@ fun RootTerminalScreen(
     val lines = remember(controller.terminalText) { controller.terminalText.lines() }
     var input by remember { mutableStateOf("") }
     var showCommandDialog by remember { mutableStateOf(false) }
+    val ready = controller.rootReady
+    val ink = MaterialTheme.colorScheme.onBackground
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val panel = MaterialTheme.colorScheme.surface
+    val line = MaterialTheme.colorScheme.outlineVariant
 
     LaunchedEffect(lines.size) {
-        if (lines.isNotEmpty()) {
-            listState.animateScrollToItem(lines.size - 1)
-        }
+        if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1)
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) { Text("返回") }
-            Text(
-                "GsRoot · Root 终端",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onShareReport) { Text("报告") }
+            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("‹ 返回") }
+            Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Root 终端", color = ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text("实时会话", color = muted, fontSize = 11.sp, letterSpacing = .4.sp)
+            }
+            TextButton(onClick = onShareReport) { Text("分享报告") }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = if (controller.rootReady) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
-            ),
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(panel)
+                .border(1.dp, line.copy(alpha = .55f), RoundedCornerShape(22.dp)).padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(controller.phaseTitle, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    controller.phaseDetail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (controller.needsReboot) {
-                    Text(
-                        "内核仍持有失效节点，请重启设备后再试。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(controller.phaseTitle, color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Box(Modifier.size(8.dp).clip(CircleShape).background(if (ready) Color(0xFF30B56B) else Color(0xFFE3A13C)))
+                Text(if (ready) "运行中" else "准备中", color = muted, fontSize = 11.sp, modifier = Modifier.padding(start = 7.dp))
+            }
+            Text(controller.phaseDetail, color = muted, fontSize = 12.sp, lineHeight = 18.sp)
+            if (controller.needsReboot) {
+                Text("检测到失效节点。请重启设备后再尝试，不要连续重复执行。", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
 
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("会话输出", color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("${lines.size} 行", color = muted, fontSize = 11.sp)
+        }
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .background(Color(0xFF0B0F14), RoundedCornerShape(12.dp)),
+            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF090D13)).border(1.dp, Color(0xFF202A36), RoundedCornerShape(20.dp))
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(10.dp),
-            ) {
-                items(lines) { line ->
-                    Text(
-                        line,
-                        color = Color(0xFFD6E2F0),
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontFamily = FontFamily.Monospace,
-                    )
+            if (lines.isEmpty()) {
+                Text("等待终端输出…", Modifier.align(Alignment.Center), color = Color(0xFF718096), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            }
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 13.dp)) {
+                items(lines) { entry ->
+                    SelectionContainer {
+                        Text(entry, color = Color(0xFFD6E2F0), fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace)
+                    }
                 }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
                 modifier = Modifier.weight(1f),
-                label = { Text("root 命令") },
+                placeholder = { Text("输入终端命令") },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             )
             Button(
                 onClick = {
-                    val text = input
-                    if (text.isNotBlank()) {
-                        controller.sendInput(text)
+                    val command = input
+                    if (command.isNotBlank()) {
+                        controller.sendInput(command)
                         input = ""
                     }
                 },
+                enabled = input.isNotBlank(),
+                modifier = Modifier.height(54.dp),
+                shape = RoundedCornerShape(16.dp)
             ) { Text("发送") }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedButton(
-                onClick = { showCommandDialog = true },
-                modifier = Modifier.weight(1f),
-            ) { Text("Root 命令通道") }
-            OutlinedButton(
-                onClick = { controller.rebootDevice() },
-                modifier = Modifier.weight(1f),
-            ) { Text("重启设备") }
-            OutlinedButton(
-                onClick = { controller.stopSession() },
-                modifier = Modifier.weight(1f),
-            ) { Text("结束会话") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showCommandDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("Root 命令通道") }
+            OutlinedButton(onClick = { controller.rebootDevice() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("重启设备") }
+            OutlinedButton(onClick = { controller.stopSession() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("结束") }
         }
+        Text("命令会直接作用于当前设备。执行前请确认命令内容。", color = muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp))
     }
 
     if (showCommandDialog) {
@@ -184,41 +132,25 @@ fun RootTerminalScreen(
             onDismissRequest = { showCommandDialog = false },
             title = { Text("Root 命令通道") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "该通道由 root 侧脚本维持，会话关闭后仍可使用（直到设备重启）。",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    OutlinedTextField(
-                        value = command,
-                        onValueChange = { command = it },
-                        label = { Text("命令") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val output = result
-                    if (output != null) {
-                        Text(
-                            output.takeLast(2000),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.heightIn(max = 220.dp),
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("该通道由 Root 侧脚本维持，会话关闭后仍可使用，直到设备重启。", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = command, onValueChange = { command = it }, label = { Text("命令") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+                    result?.let {
+                        SelectionContainer {
+                            Text(it.takeLast(2000), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.heightIn(max = 220.dp))
+                        }
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (command.isNotBlank()) {
-                            result = "执行中…"
-                            controller.runRootCommand(command) { text -> result = text }
-                        }
-                    },
-                ) { Text("执行") }
+                TextButton(onClick = {
+                    if (command.isNotBlank()) {
+                        result = "执行中…"
+                        controller.runRootCommand(command) { output -> result = output }
+                    }
+                }) { Text("执行") }
             },
-            dismissButton = {
-                TextButton(onClick = { showCommandDialog = false }) { Text("关闭") }
-            },
+            dismissButton = { TextButton(onClick = { showCommandDialog = false }) { Text("关闭") } }
         )
     }
 }
