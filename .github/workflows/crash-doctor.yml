@@ -1,0 +1,66 @@
+name: Build GsRoot Crash Doctor APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "assistant-app/crash-doctor-v1"
+    paths:
+      - "TimerRootAssistant/crashdoctor/**"
+      - "TimerRootAssistant/settings.gradle.kts"
+      - "TimerRootAssistant/gradle/**"
+      - "third_party/Shizuku"
+      - ".github/workflows/crash-doctor.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install only required Android SDK packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Set up Gradle 9.9.3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+
+      - name: Build Crash Doctor
+        working-directory: TimerRootAssistant
+        run: gradle --no-daemon :crashdoctor:assembleDebug
+
+      - name: Verify Crash Doctor APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="TimerRootAssistant/crashdoctor/build/outputs/apk/debug/crashdoctor-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.crashdoctor' versionCode='1' versionName='1.0.0'"
+          sha256sum "$APK"
+
+      - name: Upload Crash Doctor APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GsRoot-Crash-Doctor-debug-apk
+          path: TimerRootAssistant/crashdoctor/build/outputs/apk/debug/crashdoctor-debug.apk
+          if-no-files-found: error
+          retention-days: 14
