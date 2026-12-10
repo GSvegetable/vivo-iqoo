@@ -353,6 +353,7 @@ class MainActivity : ComponentActivity() {
                 },
                 label = "section-page-transition"
             ) { page ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 when (page) {
                     1 -> {
                 Column(
@@ -779,6 +780,7 @@ class MainActivity : ComponentActivity() {
                         color = secondaryText,
                         style = MaterialTheme.typography.labelSmall
                     )
+                }
                 }
                 }
             }
