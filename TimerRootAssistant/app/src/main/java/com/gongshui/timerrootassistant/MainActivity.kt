@@ -787,6 +787,22 @@ class MainActivity : ComponentActivity() {
                             )
                         )
                 )
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(top = cutoutTopInset + 164.dp)
+                        .height(20.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    if (darkTheme) Color.Black.copy(alpha = 0.20f)
+                                    else Color(0xFF6B7280).copy(alpha = 0.16f)
+                                )
+                            )
+                        )
+                )
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
