@@ -249,17 +249,14 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
-        val titleCollapseRangePx = with(density) { 92.dp.toPx() }
+        val titleCollapseRangePx = with(density) { 112.dp.toPx() }
         val titleCollapseProgress by remember {
             derivedStateOf {
                 FastOutSlowInEasing.transform((homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f))
             }
         }
-        // Keep the glass controls stationary while the large title is being covered.
-        // Once the title slot is fully collapsed, the controls join the scroll seamlessly.
-        val glassControlsScrollOffset by remember {
-            derivedStateOf { (homeScrollState.value - titleCollapseRangePx).coerceAtLeast(0f) }
-        }
+        // Glass controls are page-owned: hold their visual position only while
+        // the enlarged title collapses, then let the page scroll carry them away.
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
             animationSpec = tween(520, easing = FastOutSlowInEasing),
@@ -369,7 +366,7 @@ class MainActivity : ComponentActivity() {
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(cutoutTopInset + 164.dp)
+                        .height(cutoutTopInset + 184.dp)
                         .background(headerSurface)
                 )
             AnimatedContent(
@@ -629,8 +626,97 @@ class MainActivity : ComponentActivity() {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Reserve the exact space occupied by the pinned brand + glass controls.
-                    Spacer(Modifier.height(cutoutTopInset + 172.dp))
+                    // The glass controls live in this scrollable page, directly below the brand.
+                    Spacer(Modifier.height(cutoutTopInset + 100.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer { translationY = homeScrollState.value.coerceAtMost(titleCollapseRangePx) }
+                            .padding(top = 8.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Device identity is the first of the two retained glass controls.
+                        Box(
+                            modifier = Modifier
+                                .widthIn(min = 156.dp, max = 236.dp)
+                                .height(48.dp)
+                                .onGloballyPositioned { coordinates ->
+                                    val p = coordinates.positionInRoot()
+                                    deviceAnchorBounds = Rect(
+                                        p.x, p.y,
+                                        p.x + coordinates.size.width,
+                                        p.y + coordinates.size.height
+                                    )
+                                }
+                                .then(
+                                    if (Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
+                                        input = HazeInput.Sources(hazeState),
+                                        style = menuGlassStyle,
+                                        performanceMode = HazePerformanceMode.Quality
+                                    ) else Modifier
+                                ),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                "vivo iQOO Pad 2",
+                                modifier = Modifier.padding(horizontal = 18.dp),
+                                color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
+                                    contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
+                                    role = Role.Button
+                                } else Modifier)
+                                .onGloballyPositioned { coordinates ->
+                                    val p = coordinates.positionInRoot()
+                                    menuAnchorBounds = Rect(
+                                        p.x, p.y,
+                                        p.x + coordinates.size.width,
+                                        p.y + coordinates.size.height
+                                    )
+                                    themeButtonCenter = Offset(
+                                        p.x + coordinates.size.width / 2f,
+                                        p.y + coordinates.size.height / 2f
+                                    )
+                                }
+                                .then(
+                                    if (Build.VERSION.SDK_INT < 33) Modifier
+                                        .hazeGlass(
+                                            input = HazeInput.Sources(hazeState),
+                                            style = circleGlassStyle,
+                                            performanceMode = HazePerformanceMode.Quality
+                                        )
+                                        .clickable { menuExpanded = !menuExpanded }
+                                    else Modifier
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val stroke = 1.8.dp.toPx()
+                                for (line in -1..1) {
+                                    val y = center.y + line * 5.2.dp.toPx()
+                                    drawLine(
+                                        ink,
+                                        Offset(center.x - 7.dp.toPx(), y),
+                                        Offset(center.x + 7.dp.toPx(), y),
+                                        stroke,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -642,12 +728,8 @@ class MainActivity : ComponentActivity() {
                                 "CVE-2026-98260",
                                 color = ink,
                                 style = MaterialTheme.typography.titleMedium,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                "Android " + Build.VERSION.RELEASE + " · " + Build.MODEL,
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                         Surface(
@@ -843,14 +925,14 @@ class MainActivity : ComponentActivity() {
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .padding(top = cutoutTopInset + 8.dp)
+                        .padding(top = cutoutTopInset + 16.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             // Keep this title slot fixed so the two glass controls never
                             // shift vertically when the page is scrolled.
-                            .height(92.dp),
+                            .height(112.dp),
                         contentAlignment = Alignment.TopStart
                     ) {
                         // A shrinking viewport creates a bottom-up cover instead of fading
@@ -858,12 +940,12 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(92.dp * (1f - titleCollapseProgress))
+                                .height(112.dp * (1f - titleCollapseProgress))
                                 .clipToBounds()
                         ) {
                         Column(
                             modifier = Modifier.graphicsLayer {
-                                translationY = -10.dp.toPx() * titleCollapseProgress
+                                translationY = -8.dp.toPx() * titleCollapseProgress
                             },
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
@@ -871,108 +953,21 @@ class MainActivity : ComponentActivity() {
                                 "GsRoot",
                                 color = ink,
                                 style = MaterialTheme.typography.headlineMedium,
-                                fontSize = 32.sp,
+                                fontSize = 40.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.8).sp
                             )
                             Text(
                                 "0.5.6 DEV",
                                 color = secondaryText.copy(alpha = 0.78f),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 letterSpacing = 1.15.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         }
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer { translationY = -glassControlsScrollOffset }
-                            .padding(top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Device identity is the first of the two retained glass controls.
-                        Box(
-                            modifier = Modifier
-                                .widthIn(min = 156.dp, max = 236.dp)
-                                .height(48.dp)
-                                .onGloballyPositioned { coordinates ->
-                                    val p = coordinates.positionInRoot()
-                                    deviceAnchorBounds = Rect(
-                                        p.x, p.y,
-                                        p.x + coordinates.size.width,
-                                        p.y + coordinates.size.height
-                                    )
-                                }
-                                .then(
-                                    if (Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
-                                        input = HazeInput.Sources(hazeState),
-                                        style = menuGlassStyle,
-                                        performanceMode = HazePerformanceMode.Quality
-                                    ) else Modifier
-                                ),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Text(
-                                "vivo iQOO Pad 2",
-                                modifier = Modifier.padding(horizontal = 18.dp),
-                                color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
-                                    contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
-                                    role = Role.Button
-                                } else Modifier)
-                                .onGloballyPositioned { coordinates ->
-                                    val p = coordinates.positionInRoot()
-                                    menuAnchorBounds = Rect(
-                                        p.x, p.y,
-                                        p.x + coordinates.size.width,
-                                        p.y + coordinates.size.height
-                                    )
-                                    themeButtonCenter = Offset(
-                                        p.x + coordinates.size.width / 2f,
-                                        p.y + coordinates.size.height / 2f
-                                    )
-                                }
-                                .then(
-                                    if (Build.VERSION.SDK_INT < 33) Modifier
-                                        .hazeGlass(
-                                            input = HazeInput.Sources(hazeState),
-                                            style = circleGlassStyle,
-                                            performanceMode = HazePerformanceMode.Quality
-                                        )
-                                        .clickable { menuExpanded = !menuExpanded }
-                                    else Modifier
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                                val center = Offset(size.width / 2f, size.height / 2f)
-                                val stroke = 1.8.dp.toPx()
-                                for (line in -1..1) {
-                                    val y = center.y + line * 5.2.dp.toPx()
-                                    drawLine(
-                                        ink,
-                                        Offset(center.x - 7.dp.toPx(), y),
-                                        Offset(center.x + 7.dp.toPx(), y),
-                                        stroke,
-                                        cap = StrokeCap.Round
-                                    )
-                                }
-                            }
-                        }
-                    }
+
                 }
             }
 
