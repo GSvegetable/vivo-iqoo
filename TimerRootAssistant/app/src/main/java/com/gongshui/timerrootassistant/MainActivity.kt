@@ -6,6 +6,8 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.graphics.Bitmap
 import android.graphics.RectF
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.view.View
 import android.content.pm.PackageManager
@@ -193,6 +195,7 @@ class MainActivity : ComponentActivity() {
                         onDiagnostics = { runDiagnostics() },
                         onRootCheck = { confirmRootCheck() },
                         onShare = { shareReport() },
+                        onCopyReport = { copyReport() },
                         onStartRoot = { confirmRootFlow() },
                         darkTheme = darkTheme,
                         onToggleTheme = {
@@ -227,6 +230,7 @@ class MainActivity : ComponentActivity() {
         onDiagnostics: () -> Unit,
         onRootCheck: () -> Unit,
         onShare: () -> Unit,
+        onCopyReport: () -> Unit,
         onStartRoot: () -> Unit,
         darkTheme: Boolean,
         onToggleTheme: () -> Unit
@@ -769,7 +773,10 @@ class MainActivity : ComponentActivity() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("诊断报告", color = ink, fontWeight = FontWeight.SemiBold)
-                                TextButton(onClick = onShare) { Text("分享", color = primaryBlue) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = onCopyReport) { Text("一键复制", color = primaryBlue) }
+                                    TextButton(onClick = onShare) { Text("分享", color = primaryBlue) }
+                                }
                             }
                             SelectionContainer {
                                 Text(
@@ -1477,6 +1484,13 @@ class MainActivity : ComponentActivity() {
 
     private fun readProperty(name: String): String =
         try { System.getProperty(name) ?: "不可用" } catch (_: Exception) { "不可用" }
+
+    private fun copyReport() {
+        val text = report.toString().ifBlank { "请先运行检测。" }
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("GsRoot 关键诊断报告", text))
+        android.widget.Toast.makeText(this, "诊断报告已复制，可直接粘贴发送", android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     private fun shareReport() {
         val text = report.toString().ifBlank { "请先运行检测。" }
