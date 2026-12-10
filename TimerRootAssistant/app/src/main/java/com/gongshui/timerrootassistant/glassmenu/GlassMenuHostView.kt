@@ -5,12 +5,10 @@ import android.widget.FrameLayout
 import com.gongshui.timerrootassistant.glassmenu.records.GlassMenuItemRecord
 
 internal class GlassMenuHostView(context:Context):FrameLayout(context) {
- private val theme=GlassMenuAndroidView(context)
  private val device=GlassMenuAndroidView(context)
  private val menu=GlassMenuAndroidView(context)
  private var latestOpen=false
  private var latestDeviceOpen=false
- private var themeBounds=RectF()
  private var deviceBounds=RectF()
  private var menuBounds=RectF()
  private var configured=false
@@ -21,18 +19,17 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="diagnostics",title="检测设备信息",icon="grid"),
      GlassMenuItemRecord(id="root",title="检查 Root 通道",icon="check"),
      GlassMenuItemRecord(id="report",title="分享诊断报告",icon="share"),
-     GlassMenuItemRecord(id="settings",title="设置",icon="grid")
+     GlassMenuItemRecord(id="settings",title="设置",icon="grid"),
+     GlassMenuItemRecord(id="theme",title="切换昼夜模式",subtitle="平滑切换深色与浅色外观",icon="clock")
    )
-   addView(theme,LayoutParams(dp(48),dp(48)))
    addView(device,LayoutParams(dp(120),dp(48)))
    addView(menu,LayoutParams(dp(48),dp(48)))
  }
- fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceSelect:(Int)->Unit,
-   onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
-   this.themeBounds.set(themeBounds); this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
+ fun configure(deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceSelect:(Int)->Unit,
+   onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
+   this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
    configured=true
    applyPositions()
-   theme.configure(dark,"theme","",false,{_,_->},{},{onToggleTheme()})
    device.supportsLongPressScrub=false
    menu.supportsLongPressScrub=true
    device.alignment="center"
@@ -51,7 +48,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
  }
  private fun applyPositions() {
    if(width<=0 || height<=0 || !configured) return
-   position(theme,themeBounds); position(device,deviceBounds); position(menu,menuBounds)
+   position(device,deviceBounds); position(menu,menuBounds)
  }
  override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int) {
    super.onSizeChanged(w,h,oldw,oldh)
@@ -72,7 +69,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    super.onMeasure(widthMeasureSpec,heightMeasureSpec)
    val w=MeasureSpec.getSize(widthMeasureSpec); val h=MeasureSpec.getSize(heightMeasureSpec)
    setMeasuredDimension(w,h)
-   for(child in listOf(theme,device,menu)) {
+   for(child in listOf(device,menu)) {
      val lp=child.layoutParams
      child.measure(MeasureSpec.makeMeasureSpec(lp.width.coerceAtLeast(1),MeasureSpec.EXACTLY),
        MeasureSpec.makeMeasureSpec(lp.height.coerceAtLeast(1),MeasureSpec.EXACTLY))
