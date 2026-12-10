@@ -29,6 +29,7 @@ fun RootTerminalScreen(
     val listState = rememberLazyListState()
     val lines = remember(controller.terminalText) { controller.terminalText.lines() }
     var input by remember { mutableStateOf("") }
+    var pendingShellInput by remember { mutableStateOf<String?>(null) }
     var showCommandDialog by remember { mutableStateOf(false) }
     var pendingRootCommand by remember { mutableStateOf<String?>(null) }
     var rootCommandResult by remember { mutableStateOf<String?>(null) }
@@ -103,20 +104,19 @@ fun RootTerminalScreen(
                 value = input,
                 onValueChange = { input = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("输入终端命令") },
+                placeholder = { Text(if (ready) "输入 Root 命令" else "Root Shell 就绪后可输入") },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             )
             Button(
                 onClick = {
-                    val command = input
-                    if (command.isNotBlank()) {
-                        controller.sendInput(command)
-                        input = ""
+                    val command = input.trim()
+                    if (command.isNotBlank() && ready) {
+                        pendingShellInput = command
                     }
                 },
-                enabled = input.isNotBlank(),
+                enabled = input.isNotBlank() && ready,
                 modifier = Modifier.height(54.dp),
                 shape = RoundedCornerShape(16.dp)
             ) { Text("发送") }
@@ -128,6 +128,32 @@ fun RootTerminalScreen(
             OutlinedButton(onClick = { controller.stopSession() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("结束") }
         }
         Text("命令会直接作用于当前设备。执行前请确认命令内容。", color = muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp))
+    }
+
+    if (pendingShellInput != null) {
+        val commandToSend = pendingShellInput.orEmpty()
+        AlertDialog(
+            onDismissRequest = { pendingShellInput = null },
+            title = { Text("确认发送到 Root Shell？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("这条命令将发送到当前设备的 uid 0 Shell 并立即执行。请检查命令内容及其影响。")
+                    SelectionContainer {
+                        Text(commandToSend, color = ink, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    controller.sendInput(commandToSend)
+                    input = ""
+                    pendingShellInput = null
+                }) { Text("确认发送", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingShellInput = null }) { Text("取消") }
+            }
+        )
     }
 
     if (pendingRootCommand != null) {
