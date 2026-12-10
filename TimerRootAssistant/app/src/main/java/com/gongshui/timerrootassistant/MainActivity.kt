@@ -222,18 +222,12 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
-        val titleCollapseRangePx = with(density) { 72.dp.toPx() }
+        val titleCollapseRangePx = with(density) { 88.dp.toPx() }
         val titleCollapseProgress by remember {
             derivedStateOf { (homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f) }
         }
-        val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (darkTheme) 1f else 0f,
-            animationSpec = tween(520, easing = FastOutSlowInEasing),
-            label = "theme-icon-morph"
-        )
         val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-        var themeAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var deviceAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
@@ -242,6 +236,21 @@ class MainActivity : ComponentActivity() {
         // Compute the radius from the actual window dimensions so the wipe reaches every corner on tablets.
         // The captured pre-toggle frame stays above the new UI until the expanding circular mask completes.
         val themeRevealRadius = remember { Animatable(0f) }
+        val toggleThemeFromMenu = {
+            val bounds = menuAnchorBounds
+            if (bounds != Rect.Zero) {
+                themeButtonCenter = Offset((bounds.left + bounds.right) / 2f, (bounds.top + bounds.bottom) / 2f)
+            }
+            val decorView = window.decorView
+            if (decorView.width > 0 && decorView.height > 0) {
+                val snapshot = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
+                decorView.draw(android.graphics.Canvas(snapshot))
+                themeSnapshot = snapshot.asImageBitmap()
+                themeRevealTargetRadius = hypot(decorView.width.toFloat(), decorView.height.toFloat())
+            }
+            themeRevealKey++
+            onToggleTheme()
+        }
         LaunchedEffect(themeRevealKey) {
             if (themeRevealKey > 0) {
                 themeRevealRadius.snapTo(0f)
@@ -453,8 +462,8 @@ class MainActivity : ComponentActivity() {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Reserve the exact space occupied by the pinned brand + glass controls.
-                    Spacer(Modifier.height(cutoutTopInset + 150.dp))
+                    // Reserve the taller pinned brand header and its two glass controls.
+                    Spacer(Modifier.height(cutoutTopInset + 174.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -640,8 +649,15 @@ class MainActivity : ComponentActivity() {
             }
 
 
-            // Keep the three glass controls pinned above the scrolling content.
+            // The brand strip uses a fixed, restrained graphite tone in both themes.
             if (!showShizukuPage) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(cutoutTopInset + 174.dp)
+                        .background(Color(0xFF171C24))
+                )
                 val displayDeviceName = this@MainActivity.deviceName.orEmpty()
                 Column(
                     modifier = Modifier
@@ -653,133 +669,79 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(76.dp * (1f - titleCollapseProgress))
+                            .height(96.dp * (1f - titleCollapseProgress))
                             .graphicsLayer {
                                 alpha = 1f - titleCollapseProgress
-                                translationY = -10.dp.toPx() * titleCollapseProgress
+                                translationY = -12.dp.toPx() * titleCollapseProgress
                             },
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                "GsRoot",
-                                color = ink,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "系统工具 · 设备管理",
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 13.sp
-                            )
-                        }
+                        Text(
+                            "GsRoot",
+                            color = Color(0xFFF4F6FA),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                    Box(
-                        modifier = Modifier.size(46.dp)
-                            .onGloballyPositioned { coordinates ->
-                                val p = coordinates.positionInRoot()
-                                themeAnchorBounds = Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
-                                themeButtonCenter = Offset(p.x+coordinates.size.width/2f,p.y+coordinates.size.height/2f)
-                            }
-                            .then(if (Build.VERSION.SDK_INT < 33) Modifier
-                                .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
-                                .clickable {
-                                    val decorView=window.decorView
-                                    if(decorView.width>0 && decorView.height>0) {
-                                        val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
-                                        decorView.draw(android.graphics.Canvas(snapshot))
-                                        themeSnapshot=snapshot.asImageBitmap()
-                                        themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
-                                    }
-                                    themeRevealKey++
-                                    onToggleTheme()
-                                } else Modifier),
-                        contentAlignment=Alignment.Center
-                    ) {
-                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val c=Offset(size.width/2f,size.height/2f)
-                            val r=size.minDimension*.39f
-                            val stroke=1.8.dp.toPx()
-                            val progress=themeIconProgress.coerceIn(0f,1f)
-                            if(progress<.999f) {
-                                val moonY=c.y+progress*r*.48f
-                                val moon=Path().apply {
-                                    moveTo(c.x+r*.16f,moonY-r*.86f)
-                                    cubicTo(c.x-r*.92f,moonY-r*.70f,c.x-r*.92f,moonY+r*.70f,c.x+r*.16f,moonY+r*.86f)
-                                    cubicTo(c.x+r*.38f,moonY+r*.88f,c.x+r*.48f,moonY+r*.76f,c.x+r*.38f,moonY+r*.62f)
-                                    cubicTo(c.x-r*.10f,moonY+r*.30f,c.x-r*.10f,moonY-r*.30f,c.x+r*.38f,moonY-r*.62f)
-                                    cubicTo(c.x+r*.48f,moonY-r*.76f,c.x+r*.38f,moonY-r*.88f,c.x+r*.16f,moonY-r*.86f)
-                                    close()
-                                }
-                                drawPath(moon,ink.copy(alpha=1f-progress))
-                            }
-                            if(progress>.001f) {
-                                val sunY=c.y+(1f-progress)*r*.48f
-                                drawArc(
-                                    color=ink.copy(alpha=progress),
-                                    startAngle=180f,sweepAngle=-180f,useCenter=false,
-                                    topLeft=Offset(c.x-r,sunY-r),
-                                    size=androidx.compose.ui.geometry.Size(r*2,r*2),
-                                    style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round)
-                                )
-                                drawLine(ink.copy(alpha=progress),Offset(c.x-r,sunY),Offset(c.x+r,sunY),stroke,cap=StrokeCap.Round)
-                            }
-                        }
-                    }
-                    Box(
-                        modifier=Modifier.weight(1f).height(46.dp),
-                        contentAlignment=Alignment.Center
-                    ) {
-                        Row(
-                            modifier=Modifier
-                                .wrapContentWidth()
-                                .widthIn(min=120.dp,max=210.dp)
-                                .height(46.dp)
-                                .onGloballyPositioned { coordinates ->
-                                    val p=coordinates.positionInRoot()
-                                    deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
-                                }
-                                .then(if(Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
-                                    input=HazeInput.Sources(hazeState),style=menuGlassStyle,performanceMode=HazePerformanceMode.Quality
-                                ) else Modifier),
-                            verticalAlignment=Alignment.CenterVertically,
-                            horizontalArrangement=Arrangement.Center
+                        // Move the device capsule to the left; only two floating controls remain.
+                        Box(
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            Text(
-                                displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
-                                color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Medium,maxLines=1,
-                                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    Box(
-                        modifier=Modifier.size(46.dp)
-                            .onGloballyPositioned { coordinates ->
-                                val p=coordinates.positionInRoot()
-                                menuAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                            Row(
+                                modifier = Modifier
+                                    .wrapContentWidth()
+                                    .widthIn(min = 120.dp, max = 210.dp)
+                                    .height(46.dp)
+                                    .onGloballyPositioned { coordinates ->
+                                        val p = coordinates.positionInRoot()
+                                        deviceAnchorBounds = Rect(p.x, p.y, p.x + coordinates.size.width, p.y + coordinates.size.height)
+                                    }
+                                    .then(if (Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
+                                        input = HazeInput.Sources(hazeState),
+                                        style = menuGlassStyle,
+                                        performanceMode = HazePerformanceMode.Quality
+                                    ) else Modifier),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    displayDeviceName,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    color = if (Build.VERSION.SDK_INT < 33) Color(0xFFF4F6FA) else Color.Transparent,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                             }
-                            .then(if(Build.VERSION.SDK_INT < 33) Modifier
-                                .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
-                                .clickable { menuExpanded=!menuExpanded } else Modifier),
-                        contentAlignment=Alignment.Center
-                    ) {
-                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val center=Offset(size.width/2f,size.height/2f)
-                            val radius=1.9.dp.toPx()
-                            val gap=5.2.dp.toPx()
-                            for(dot in -1..1) drawCircle(ink,radius,Offset(center.x+dot*gap,center.y))
                         }
-                    }
+                        Box(
+                            modifier = Modifier.size(46.dp)
+                                .onGloballyPositioned { coordinates ->
+                                    val p = coordinates.positionInRoot()
+                                    menuAnchorBounds = Rect(p.x, p.y, p.x + coordinates.size.width, p.y + coordinates.size.height)
+                                }
+                                .then(if (Build.VERSION.SDK_INT < 33) Modifier
+                                    .hazeGlass(input = HazeInput.Sources(hazeState), style = circleGlassStyle, performanceMode = HazePerformanceMode.Quality)
+                                    .clickable { menuExpanded = !menuExpanded } else Modifier),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val radius = 1.9.dp.toPx()
+                                val gap = 5.2.dp.toPx()
+                                for (dot in -1..1) drawCircle(ink, radius, Offset(center.x + dot * gap, center.y))
+                            }
+                        }
                     }
                 }
             }
@@ -835,14 +797,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (!showShizukuPage && themeAnchorBounds != Rect.Zero && deviceAnchorBounds != Rect.Zero &&
+            if (!showShizukuPage && deviceAnchorBounds != Rect.Zero &&
                 menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
                 AndroidView(
                     modifier=Modifier.fillMaxSize().zIndex(20f),
                     factory={ context -> com.gongshui.timerrootassistant.glassmenu.GlassMenuHostView(context) },
                     update={ glassMenu ->
                         glassMenu.configure(
-                            RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
                             deviceName=deviceName ?: "",
@@ -852,17 +813,7 @@ class MainActivity : ComponentActivity() {
                             shizukuStatus=if(Shizuku.pingBinder()) "已连接" else "未连接",
                             onDeviceNameRequest={ confirmDeviceNameAccess() },
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
-                            onToggleTheme={
-                                val decorView=window.decorView
-                                if(decorView.width>0 && decorView.height>0) {
-                                    val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
-                                    decorView.draw(android.graphics.Canvas(snapshot))
-                                    themeSnapshot=snapshot.asImageBitmap()
-                                    themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
-                                }
-                                themeRevealKey++
-                                onToggleTheme()
-                            },
+                            onToggleTheme = toggleThemeFromMenu,
                             onOpenChange={ menuExpanded=it; if(it) deviceExpanded=false },
                             onDeviceOpenChange={ deviceExpanded=it; if(it) menuExpanded=false },
                             onSelect={ selected ->
@@ -889,6 +840,7 @@ class MainActivity : ComponentActivity() {
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
+                        DropdownMenuItem(text = { Text(if (darkTheme) "切换到日间模式" else "切换到夜间模式") }, onClick = { menuExpanded = false; toggleThemeFromMenu() })
                         DropdownMenuItem(text = { Text("无线调试与 Shizuku") }, onClick = { menuExpanded = false; showShizukuPage = true })
                         DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
                         DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
