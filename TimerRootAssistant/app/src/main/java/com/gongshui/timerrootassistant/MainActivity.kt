@@ -1317,9 +1317,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun resolveDisplayDeviceName(): String? {
+        // Android 12+ restricts the legacy Secure "bluetooth_name" setting.
+        // On Android 16 this read throws SecurityException during onCreate(),
+        // preventing the entire activity from launching. Treat device-name
+        // discovery as optional and isolate every platform read from startup.
         val candidates = mutableListOf<String?>(
-            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME),
-            Settings.Secure.getString(contentResolver, "bluetooth_name")
+            runCatching {
+                Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+            }.getOrNull()
         )
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
