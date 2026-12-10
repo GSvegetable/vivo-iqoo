@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="com.gongshui.timerrootassistant" /></queries>
     <application android:allowBackup="false" android:label="GsRoot Crash Doctor"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:supportsRtl="true">
         <provider android:name="rikka.shizuku.ShizukuProvider"
