@@ -627,7 +627,7 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // The glass controls live in this scrollable page, directly below the brand.
-                    Spacer(Modifier.height(cutoutTopInset + 100.dp))
+                    Spacer(Modifier.height(cutoutTopInset + 124.dp))
 
                     Row(
                         modifier = Modifier
@@ -718,6 +718,62 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    Card(
+                        modifier = Modifier
+                            .graphicsLayer { translationY = -24.dp.toPx() * (1f - titleCollapseProgress) }
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("ROOT 利用链", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Surface(color = Color(0xFF343438), shape = CircleShape) {
+                                    Text(
+                                        "V19.1",
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        color = Color(0xFFD7D7DC),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                            Text(
+                                "仅适配 iQOO Pad 2（iPA2453 / DPD2345）。",
+                                color = Color(0xFFE0E0E5),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                "临时 Root · 重启后失效",
+                                color = Color(0xFFB9BBC4),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (rootTitle.isNotBlank()) {
+                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(rootDetail, color = Color(0xFFB9BBC4), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Button(
+                                onClick = onStartRoot,
+                                enabled = !rootBusy,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = primaryBlue,
+                                    disabledContainerColor = Color(0xFF6EA9EA)
+                                )
+                            ) {
+                                Text(if (rootBusy) "正在执行…" else "开始获取 Root", color = Color.White)
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -751,60 +807,6 @@ class MainActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
-                        }
-                    }
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                    ) {
-                        Column(
-                            Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("ROOT 利用链", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Surface(color = Color(0xFF343438), shape = CircleShape) {
-                                    Text(
-                                        "V19.1",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        color = Color(0xFFD7D7DC),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
-                            Text(
-                                "仅适配 iQOO Pad 2（iPA2453 / DPD2345）及已核验的目标内核。",
-                                color = Color(0xFFE0E0E5),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                "内存态临时 Root · 重启后失效",
-                                color = Color(0xFFB9BBC4),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            if (rootTitle.isNotBlank()) {
-                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text(rootDetail, color = Color(0xFFB9BBC4), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Button(
-                                onClick = onStartRoot,
-                                enabled = !rootBusy,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = primaryBlue,
-                                    disabledContainerColor = Color(0xFF6EA9EA)
-                                )
-                            ) {
-                                Text(if (rootBusy) "正在执行…" else "开始获取 Root", color = Color.White)
-                            }
                         }
                     }
 
