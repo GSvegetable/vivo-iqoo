@@ -632,7 +632,7 @@ class MainActivity : ComponentActivity() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .graphicsLayer { translationY = homeScrollState.value.coerceAtMost(titleCollapseRangePx) }
+                            .graphicsLayer { translationY = minOf(homeScrollState.value.toFloat(), titleCollapseRangePx) }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
