@@ -720,7 +720,7 @@ class MainActivity : ComponentActivity() {
 
                     Card(
                         modifier = Modifier
-                            .graphicsLayer { translationY = -24.dp.toPx() * (1f - titleCollapseProgress) }
+                            .graphicsLayer { translationY = -76.dp.toPx() * (1f - titleCollapseProgress) }
                             .fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
