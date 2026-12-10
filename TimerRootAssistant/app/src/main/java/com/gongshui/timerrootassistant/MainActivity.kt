@@ -24,6 +24,8 @@ import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
 import com.gongshui.timerrootassistant.root.RootController
 import com.gongshui.timerrootassistant.root.RootTerminalScreen
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -159,7 +161,12 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = Color(0xFF6B6B73)
             )
             MaterialTheme(colorScheme = colors) {
-                if (showRootTerminal) {
+                AnimatedContent(
+                    targetState = showRootTerminal,
+                    transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+                    label = "main-page-transition"
+                ) { showTerminal ->
+                if (showTerminal) {
                     RootTerminalScreen(
                         controller = rootController,
                         onBack = { showRootTerminal = false },
@@ -188,6 +195,7 @@ class MainActivity : ComponentActivity() {
                                 .edit().putBoolean("dark_theme", darkTheme).apply()
                         }
                     )
+                }
                 }
             }
         }
