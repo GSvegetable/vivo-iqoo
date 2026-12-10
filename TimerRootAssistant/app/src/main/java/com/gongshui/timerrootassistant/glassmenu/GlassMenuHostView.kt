@@ -5,33 +5,30 @@ import android.widget.FrameLayout
 import com.gongshui.timerrootassistant.glassmenu.records.GlassMenuItemRecord
 
 internal class GlassMenuHostView(context:Context):FrameLayout(context) {
- private val theme=GlassMenuAndroidView(context)
  private val device=GlassMenuAndroidView(context)
  private val menu=GlassMenuAndroidView(context)
  private var latestOpen=false
  private var latestDeviceOpen=false
- private var themeBounds=RectF()
  private var deviceBounds=RectF()
  private var menuBounds=RectF()
  private var configured=false
  init {
    clipChildren=false; clipToPadding=false
+   addView(device,LayoutParams(dp(120),dp(46)))
+   addView(menu,LayoutParams(dp(46),dp(46)))
+ }
+ fun configure(deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceNameRequest:()->Unit,
+   onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
+   this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
+   configured=true
+   applyPositions()
    menu.items=listOf(
+     GlassMenuItemRecord(id="theme",title=if(dark) "切换到日间模式" else "切换到夜间模式",icon="theme"),
      GlassMenuItemRecord(id="shizuku",title="无线调试与 Shizuku",icon="share"),
      GlassMenuItemRecord(id="diagnostics",title="检测设备信息",icon="grid"),
      GlassMenuItemRecord(id="root",title="检查 Root 通道",icon="check"),
      GlassMenuItemRecord(id="report",title="分享诊断报告",icon="share")
    )
-   addView(theme,LayoutParams(dp(46),dp(46)))
-   addView(device,LayoutParams(dp(120),dp(46)))
-   addView(menu,LayoutParams(dp(46),dp(46)))
- }
- fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceNameRequest:()->Unit,
-   onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
-   this.themeBounds.set(themeBounds); this.deviceBounds.set(deviceBounds); this.menuBounds.set(menuBounds)
-   configured=true
-   applyPositions()
-   theme.configure(dark,"theme","",false,{_,_->},{},{onToggleTheme()})
    device.supportsLongPressScrub=false
    menu.supportsLongPressScrub=true
    device.alignment="center"
@@ -45,13 +42,13 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="shizuku-status",title="Shizuku 连接",subtitle=shizukuStatus,icon="share")
    )
    device.configure(dark,"device",deviceName,true,{_,index->if(index==0) onDeviceNameRequest()},{ open -> onDeviceOpenChange(open) })
-   menu.configure(dark,"menu","",true,{_,index->onSelect(index)},onOpenChange)
+   menu.configure(dark,"menu","",true,{_,index->if(index==0) onToggleTheme() else onSelect(index-1)},onOpenChange)
    if(open!=latestOpen){latestOpen=open;menu.setMenuOpen(open)}
    if(deviceOpen!=latestDeviceOpen){latestDeviceOpen=deviceOpen;device.setMenuOpen(deviceOpen)}
  }
  private fun applyPositions() {
    if(width<=0 || height<=0 || !configured) return
-   position(theme,themeBounds); position(device,deviceBounds); position(menu,menuBounds)
+   position(device,deviceBounds); position(menu,menuBounds)
  }
  override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int) {
    super.onSizeChanged(w,h,oldw,oldh)
@@ -72,7 +69,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    super.onMeasure(widthMeasureSpec,heightMeasureSpec)
    val w=MeasureSpec.getSize(widthMeasureSpec); val h=MeasureSpec.getSize(heightMeasureSpec)
    setMeasuredDimension(w,h)
-   for(child in listOf(theme,device,menu)) {
+   for(child in listOf(device,menu)) {
      val lp=child.layoutParams
      child.measure(MeasureSpec.makeMeasureSpec(lp.width.coerceAtLeast(1),MeasureSpec.EXACTLY),
        MeasureSpec.makeMeasureSpec(lp.height.coerceAtLeast(1),MeasureSpec.EXACTLY))
