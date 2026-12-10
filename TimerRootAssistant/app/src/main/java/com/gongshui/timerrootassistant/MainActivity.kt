@@ -382,7 +382,7 @@ class MainActivity : ComponentActivity() {
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(cutoutTopInset + 208.dp)
+                        .height(cutoutTopInset + 240.dp)
                         .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
                         // Paint the header path directly; avoid clipping a child background,
                         // which caused the blue surface to disappear on some Compose renders.
@@ -758,7 +758,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val rootCardBoundaryOffset = with(density) {
-                        -(rootCardHeightPx / 2f + 52.dp.toPx())
+                        -(rootCardHeightPx / 2f + 20.dp.toPx())
                     }
                     Card(
                         modifier = Modifier
@@ -811,6 +811,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer { translationY = -24.dp.toPx() },
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -950,6 +956,7 @@ class MainActivity : ComponentActivity() {
                         color = secondaryText,
                         style = MaterialTheme.typography.labelSmall
                     )
+                    }
                 }
                 }
                 }
