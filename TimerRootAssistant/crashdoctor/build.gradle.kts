@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 android {
     namespace = "com.gongshui.crashdoctor"
@@ -17,7 +16,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 dependencies {
     implementation(project(":api"))
     implementation(project(":provider"))
