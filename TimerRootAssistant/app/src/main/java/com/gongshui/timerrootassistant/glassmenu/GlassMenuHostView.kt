@@ -20,7 +20,8 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="shizuku",title="无线调试与 Shizuku",icon="share"),
      GlassMenuItemRecord(id="diagnostics",title="检测设备信息",icon="grid"),
      GlassMenuItemRecord(id="root",title="检查 Root 通道",icon="check"),
-     GlassMenuItemRecord(id="report",title="分享诊断报告",icon="share")
+     GlassMenuItemRecord(id="report",title="分享诊断报告",icon="share"),
+     GlassMenuItemRecord(id="settings",title="设置",icon="grid")
    )
    addView(theme,LayoutParams(dp(48),dp(48)))
    addView(device,LayoutParams(dp(120),dp(48)))
