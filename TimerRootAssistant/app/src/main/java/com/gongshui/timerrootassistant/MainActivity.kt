@@ -359,14 +359,13 @@ class MainActivity : ComponentActivity() {
                     .hazeSource(hazeState)
             )
 
-                // The brand backdrop collapses with the title instead of remaining pinned.
-                // Its bottom edge rises with the scroll, revealing the scrolling page beneath it.
+                // Keep the blue brand header fixed; only the content below it scrolls.
                 val headerSurface = Color(0xFF071B36)
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height((cutoutTopInset + 184.dp) * (1f - titleCollapseProgress))
+                        .height(cutoutTopInset + 184.dp)
                         .background(headerSurface)
                 )
             AnimatedContent(
@@ -718,9 +717,16 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    var rootCardHeightPx by remember { mutableStateOf(0f) }
+                    val rootCardInitialOffset = with(density) {
+                        -(rootCardHeightPx / 2f + 52.dp.toPx())
+                    }
                     Card(
                         modifier = Modifier
-                            .graphicsLayer { translationY = -76.dp.toPx() * (1f - titleCollapseProgress) }
+                            .graphicsLayer {
+                                translationY = rootCardInitialOffset * (1f - titleCollapseProgress)
+                            }
+                            .onGloballyPositioned { rootCardHeightPx = it.size.height.toFloat() }
                             .fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
@@ -735,7 +741,7 @@ class MainActivity : ComponentActivity() {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("ROOT 利用链", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("ROOT", color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Surface(color = Color(0xFF343438), shape = CircleShape) {
                                     Text(
                                         "V19.1",
@@ -746,18 +752,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Text(
-                                "仅适配 iQOO Pad 2（iPA2453 / DPD2345）。",
+                                "iQOO Pad 2 · 临时 Root · 重启失效",
                                 color = Color(0xFFE0E0E5),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                "临时 Root · 重启后失效",
-                                color = Color(0xFFB9BBC4),
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            if (rootTitle.isNotBlank()) {
-                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text(rootDetail, color = Color(0xFFB9BBC4), style = MaterialTheme.typography.bodySmall)
+                            if (rootBusy && rootTitle.isNotBlank()) {
+                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1)
                             }
                             Button(
                                 onClick = onStartRoot,
