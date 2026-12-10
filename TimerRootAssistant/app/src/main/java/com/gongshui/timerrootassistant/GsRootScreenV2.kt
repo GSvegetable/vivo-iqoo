@@ -271,9 +271,9 @@ internal fun GsRootScreenV2(
 }
 
 @Composable
-private fun CircleAction(label: String, tint: Color, surface: Color, onClick: () -> Unit) {
+private fun CircleAction(label: String, tint: Color, surface: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        Modifier.size(42.dp).clip(CircleShape).background(surface).border(1.dp, tint.copy(alpha = .07f), CircleShape).clickable(onClick = onClick),
+        modifier.size(42.dp).clip(CircleShape).background(surface).border(1.dp, tint.copy(alpha = .07f), CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text(label, color = tint, fontSize = if (label == "···") 20.sp else 16.sp, fontWeight = FontWeight.Medium) }
 }
