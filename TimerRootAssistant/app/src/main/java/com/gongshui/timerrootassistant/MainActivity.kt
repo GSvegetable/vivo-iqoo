@@ -413,13 +413,21 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 Text("服务状态", color = ink, fontWeight = FontWeight.SemiBold)
                                 Surface(
-                                    color = if (connected) Color(0xFFE4F7EA) else Color(0xFFFFF1DF),
+                                    color = if (connected) {
+                                        if (darkTheme) Color(0xFF173D2A) else Color(0xFFE4F7EA)
+                                    } else {
+                                        if (darkTheme) Color(0xFF3A2A18) else Color(0xFFFFF1DF)
+                                    },
                                     shape = CircleShape
                                 ) {
                                     Text(
                                         if (connected) "已连接" else "未连接",
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                                        color = if (connected) Color(0xFF18864B) else Color(0xFF9A5B13),
+                                        color = if (connected) {
+                                            if (darkTheme) Color(0xFF7BE0A2) else Color(0xFF18864B)
+                                        } else {
+                                            if (darkTheme) Color(0xFFFFC36B) else Color(0xFF9A5B13)
+                                        },
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
