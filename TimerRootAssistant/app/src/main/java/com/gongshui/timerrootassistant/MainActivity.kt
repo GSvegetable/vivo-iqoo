@@ -64,6 +64,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -253,6 +254,11 @@ class MainActivity : ComponentActivity() {
             derivedStateOf {
                 FastOutSlowInEasing.transform((homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f))
             }
+        }
+        // Keep the glass controls stationary while the large title is being covered.
+        // Once the title slot is fully collapsed, the controls join the scroll seamlessly.
+        val glassControlsScrollOffset by remember {
+            derivedStateOf { (homeScrollState.value - titleCollapseRangePx).coerceAtLeast(0f) }
         }
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
@@ -845,11 +851,18 @@ class MainActivity : ComponentActivity() {
                             // Keep this title slot fixed so the two glass controls never
                             // shift vertically when the page is scrolled.
                             .height(92.dp),
-                        contentAlignment = Alignment.CenterStart
+                        contentAlignment = Alignment.TopStart
                     ) {
+                        // A shrinking viewport creates a bottom-up cover instead of fading
+                        // the brand title away. The outer 92dp slot remains fixed.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(92.dp * (1f - titleCollapseProgress))
+                                .clipToBounds()
+                        ) {
                         Column(
                             modifier = Modifier.graphicsLayer {
-                                alpha = 1f - titleCollapseProgress
                                 translationY = -10.dp.toPx() * titleCollapseProgress
                             },
                             verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -870,10 +883,12 @@ class MainActivity : ComponentActivity() {
                                 fontWeight = FontWeight.Medium
                             )
                         }
+                        }
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .graphicsLayer { translationY = -glassControlsScrollOffset }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
