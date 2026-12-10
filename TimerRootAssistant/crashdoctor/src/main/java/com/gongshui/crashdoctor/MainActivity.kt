@@ -152,11 +152,20 @@ class MainActivity : Activity() {
             }
             val stamp = System.currentTimeMillis()
             captureFile = File(filesDir, "gsroot-log-" + stamp + ".txt")
-            val process = Shizuku.newProcess(
+            // Shizuku API 13 keeps newProcess private while retaining it for compatibility.
+            // Invoke this legacy API reflectively; the app remains pinned to the tested API revision.
+            val processFactory = Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java
+            ).apply { isAccessible = true }
+            val process = processFactory.invoke(
+                null,
                 arrayOf("logcat", "-b", "main", "-b", "system", "-b", "crash", "-v", "threadtime"),
                 null,
                 null
-            )
+            ) as Process
             captureProcess = process
             val outputFile = captureFile!!
             captureThread = Thread {
