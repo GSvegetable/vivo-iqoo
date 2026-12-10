@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
                         onShareReport = { shareRootReport() },
                     )
                 } else {
-                    GsRootScreenV2(
+                    GsRootScreen(
                         status = shizukuStatus,
                         report = reportText,
                         rootTitle = rootController.phaseTitle,
