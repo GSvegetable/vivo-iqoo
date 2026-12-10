@@ -869,10 +869,10 @@ class MainActivity : ComponentActivity() {
                     ) {
                     Box(
                         modifier = Modifier.size(48.dp)
-                            .semantics {
+                            .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
                                 contentDescription = if (darkTheme) "切换到浅色模式" else "切换到深色模式"
                                 role = Role.Button
-                            }
+                            } else Modifier)
                             .onGloballyPositioned { coordinates ->
                                 val p = coordinates.positionInRoot()
                                 themeAnchorBounds = Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
@@ -942,10 +942,10 @@ class MainActivity : ComponentActivity() {
                     }
                     Box(
                         modifier=Modifier.size(48.dp)
-                            .semantics {
+                            .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
                                 contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
                                 role = Role.Button
-                            }
+                            } else Modifier)
                             .onGloballyPositioned { coordinates ->
                                 val p=coordinates.positionInRoot()
                                 menuAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
