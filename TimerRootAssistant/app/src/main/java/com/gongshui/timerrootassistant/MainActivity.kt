@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.RectF
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.content.pm.PackageManager
@@ -18,6 +19,8 @@ import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.io.BufferedReader
+import java.io.InputStreamReader
 import com.gongshui.timerrootassistant.adb.AdbInvalidPairingCodeException
 import com.gongshui.timerrootassistant.adb.AdbKey
 import com.gongshui.timerrootassistant.adb.AdbPairingClient
@@ -101,6 +104,7 @@ import kotlin.math.hypot
 
 class MainActivity : ComponentActivity() {
     private var reportText by mutableStateOf("尚未检测。")
+    private var crashLogsCollecting by mutableStateOf(false)
     private var shizukuStatus by mutableStateOf("Shizuku：尚未检测")
     private val report = StringBuilder()
     private val permissionRequestCode = 1001
@@ -196,6 +200,8 @@ class MainActivity : ComponentActivity() {
                         onRootCheck = { confirmRootCheck() },
                         onShare = { shareReport() },
                         onCopyReport = { copyReport() },
+                        onCollectCrashLogs = { collectCrashLogs() },
+                        crashLogsCollecting = crashLogsCollecting,
                         onStartRoot = { confirmRootFlow() },
                         darkTheme = darkTheme,
                         onToggleTheme = {
@@ -231,6 +237,8 @@ class MainActivity : ComponentActivity() {
         onRootCheck: () -> Unit,
         onShare: () -> Unit,
         onCopyReport: () -> Unit,
+        onCollectCrashLogs: () -> Unit,
+        crashLogsCollecting: Boolean,
         onStartRoot: () -> Unit,
         darkTheme: Boolean,
         onToggleTheme: () -> Unit
@@ -749,6 +757,12 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) { Text("检测设备信息") }
+                            OutlinedButton(
+                                onClick = onCollectCrashLogs,
+                                enabled = !crashLogsCollecting,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(14.dp)
+                            ) { Text(if (crashLogsCollecting) "正在采集关键日志…" else "采集关键崩溃日志") }
                             OutlinedButton(
                                 onClick = onRootCheck,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -1484,6 +1498,55 @@ class MainActivity : ComponentActivity() {
 
     private fun readProperty(name: String): String =
         try { System.getProperty(name) ?: "不可用" } catch (_: Exception) { "不可用" }
+
+    private fun collectCrashLogs() {
+        if (crashLogsCollecting) return
+        crashLogsCollecting = true
+        appendReportLine("")
+        appendReportLine("[Crash Doctor · 关键崩溃日志]")
+        appendReportLine("采集时间：${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())}")
+        appendReportLine("设备：${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        appendReportLine("包名：$packageName")
+        appendReportLine("正在读取最近 2500 行 AndroidRuntime 错误日志，并仅保留本应用崩溃…")
+        Thread {
+            val result = try {
+                val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "-t", "2500", "AndroidRuntime:E", "*:S")
+                    .redirectErrorStream(true).start()
+                val output = process.inputStream.bufferedReader().use { it.readText() }
+                val finished = process.waitFor()
+                if (finished != 0) "日志读取失败（exit=$finished）：${output.take(1200)}" else extractAppCrashBlocks(output)
+            } catch (e: Exception) {
+                "日志读取失败：${e.javaClass.simpleName}: ${e.message ?: "未知错误"}"
+            }
+            runOnUiThread {
+                appendReportLine(result)
+                crashLogsCollecting = false
+                android.widget.Toast.makeText(this, if (result.startsWith("未发现")) "没有找到近期崩溃记录" else "关键日志采集完成，可一键复制", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }.start()
+    }
+
+    private fun extractAppCrashBlocks(raw: String): String {
+        if (raw.isBlank()) return "未发现可读取的 AndroidRuntime 错误日志。若崩溃发生在较早时间，系统可能已清理记录。"
+        val lines = raw.lineSequence().toList()
+        val starts = lines.indices.filter { lines[it].contains("FATAL EXCEPTION") }
+        val blocks = mutableListOf<String>()
+        for (start in starts) {
+            val end = (start + 1 until lines.size).firstOrNull { lines[it].contains("FATAL EXCEPTION") } ?: lines.size
+            val block = lines.subList(start, end)
+            if (block.any { it.contains("Process: $packageName") || it.contains(packageName) }) {
+                val relevant = block.filter { line ->
+                    line.contains("FATAL EXCEPTION") || line.contains("Process:") ||
+                    line.contains("AndroidRuntime") || line.contains("Caused by:") ||
+                    line.contains("at $packageName") || line.contains("Suppressed:") ||
+                    line.contains("Exception") || line.contains("Error")
+                }
+                blocks.add(relevant.joinToString("\n"))
+            }
+        }
+        if (blocks.isEmpty()) return "未发现本应用近期 FATAL EXCEPTION。系统日志已按 AndroidRuntime 错误级别过滤；普通系统警告、其他应用日志和无关传感器信息均未收录。\n提示：Android 限制普通应用读取其他进程日志，因此这里只能采集系统允许本应用读取的记录。"
+        return blocks.distinct().takeLast(5).joinToString("\n\n----- 重复/不同崩溃记录 -----\n\n").takeLast(16000)
+    }
 
     private fun copyReport() {
         val text = report.toString().ifBlank { "请先运行检测。" }
