@@ -259,6 +259,10 @@ class MainActivity : ComponentActivity() {
         }
         var showShizukuPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
+        val displayDeviceName = listOf(Build.MANUFACTURER, Build.MODEL)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { Build.DEVICE }
         val pageBackground by animateColorAsState(
             if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
             animationSpec = tween(620), label = "page-background"
@@ -496,6 +500,65 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // Glass controls sit in the light section, immediately below the diagonal.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .wrapContentWidth()
+                                    .widthIn(min = 210.dp, max = 280.dp)
+                                    .height(46.dp)
+                                    .onGloballyPositioned { coordinates ->
+                                        val p = coordinates.positionInRoot()
+                                        deviceAnchorBounds = Rect(p.x, p.y, p.x + coordinates.size.width, p.y + coordinates.size.height)
+                                    }
+                                    .then(if (Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
+                                        input = HazeInput.Sources(hazeState),
+                                        style = menuGlassStyle,
+                                        performanceMode = HazePerformanceMode.Quality
+                                    ) else Modifier),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    displayDeviceName,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier.size(46.dp)
+                                .onGloballyPositioned { coordinates ->
+                                    val p = coordinates.positionInRoot()
+                                    menuAnchorBounds = Rect(p.x, p.y, p.x + coordinates.size.width, p.y + coordinates.size.height)
+                                }
+                                .then(if (Build.VERSION.SDK_INT < 33) Modifier
+                                    .hazeGlass(input = HazeInput.Sources(hazeState), style = circleGlassStyle, performanceMode = HazePerformanceMode.Quality)
+                                    .clickable { menuExpanded = !menuExpanded } else Modifier),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val radius = 1.9.dp.toPx()
+                                val gap = 5.2.dp.toPx()
+                                for (dot in -1..1) drawCircle(ink, radius, Offset(center.x + dot * gap, center.y))
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
