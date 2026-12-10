@@ -481,17 +481,27 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(cutoutTopInset + 174.dp)
-                            .drawBehind {
-                                val diagonal = Path().apply {
-                                    moveTo(0f, 0f)
-                                    lineTo(size.width, 0f)
-                                    lineTo(size.width, size.height - 38.dp.toPx())
-                                    lineTo(0f, size.height)
-                                    close()
-                                }
-                                drawPath(diagonal, Color(0xFF171C24))
-                            }
                     ) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .graphicsLayer {
+                                    val horizontalBleed = 40.dp.toPx()
+                                    val verticalBleed = 24.dp.toPx()
+                                    scaleX = (size.width + horizontalBleed) / size.width.coerceAtLeast(1f)
+                                    scaleY = (size.height + verticalBleed) / size.height.coerceAtLeast(1f)
+                                }
+                                .drawBehind {
+                                    val diagonal = Path().apply {
+                                        moveTo(0f, 0f)
+                                        lineTo(size.width, 0f)
+                                        lineTo(size.width, size.height - 38.dp.toPx())
+                                        lineTo(0f, size.height)
+                                        close()
+                                    }
+                                    drawPath(diagonal, Color(0xFF171C24))
+                                }
+                        )
                         Column(
                             modifier = Modifier.padding(top = cutoutTopInset + 34.dp),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
