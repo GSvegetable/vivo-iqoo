@@ -393,7 +393,7 @@ class MainActivity : ComponentActivity() {
                             Text(status, color = secondaryText, style = MaterialTheme.typography.bodySmall)
                             OutlinedButton(
                                 onClick = onRefresh,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
                                 Text("刷新连接状态")
@@ -549,7 +549,7 @@ class MainActivity : ComponentActivity() {
                             Button(
                                 onClick = onStartRoot,
                                 enabled = !rootBusy,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = primaryBlue,
@@ -580,7 +580,7 @@ class MainActivity : ComponentActivity() {
                             )
                             OutlinedButton(
                                 onClick = { showShizukuPage = true },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) { Text("管理无线调试与 Shizuku") }
                         }
@@ -604,12 +604,12 @@ class MainActivity : ComponentActivity() {
                             )
                             OutlinedButton(
                                 onClick = onDiagnostics,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) { Text("检测设备信息") }
                             OutlinedButton(
                                 onClick = onRootCheck,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) { Text("检查现有 Root 通道") }
                         }
