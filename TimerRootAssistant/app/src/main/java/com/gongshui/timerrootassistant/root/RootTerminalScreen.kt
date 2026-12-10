@@ -30,6 +30,8 @@ fun RootTerminalScreen(
     val lines = remember(controller.terminalText) { controller.terminalText.lines() }
     var input by remember { mutableStateOf("") }
     var showCommandDialog by remember { mutableStateOf(false) }
+    var pendingRootCommand by remember { mutableStateOf<String?>(null) }
+    var showRebootConfirm by remember { mutableStateOf(false) }
     val ready = controller.rootReady
     val ink = MaterialTheme.colorScheme.onBackground
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -121,10 +123,59 @@ fun RootTerminalScreen(
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { showCommandDialog = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Root 命令通道") }
-            OutlinedButton(onClick = { controller.rebootDevice() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("重启设备") }
+            OutlinedButton(onClick = { showRebootConfirm = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("重启设备") }
             OutlinedButton(onClick = { controller.stopSession() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("结束") }
         }
         Text("命令会直接作用于当前设备。执行前请确认命令内容。", color = muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp))
+    }
+
+    if (pendingRootCommand != null) {
+        val commandToRun = pendingRootCommand.orEmpty()
+        AlertDialog(
+            onDismissRequest = { pendingRootCommand = null },
+            title = { Text("确认执行 Root 命令？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("以下内容将通过 Root 通道直接作用于当前设备。请确认命令来源、目标路径和参数；错误命令可能造成数据丢失或系统异常。")
+                    SelectionContainer {
+                        Text(
+                            commandToRun,
+                            color = ink,
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRootCommand = null
+                    controller.runRootCommand(commandToRun) { output ->
+                        input = ""
+                    }
+                }) { Text("确认执行", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRootCommand = null }) { Text("取消") }
+            }
+        )
+    }
+
+    if (showRebootConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRebootConfirm = false },
+            title = { Text("确认重启设备？") },
+            text = { Text("设备将立即重启。请先保存其他应用中的工作，并确认当前没有正在进行的重要操作。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRebootConfirm = false
+                    controller.rebootDevice()
+                }) { Text("确认重启", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRebootConfirm = false }) { Text("取消") }
+            }
+        )
     }
 
     if (showCommandDialog) {
@@ -147,8 +198,8 @@ fun RootTerminalScreen(
             confirmButton = {
                 TextButton(onClick = {
                     if (command.isNotBlank()) {
-                        result = "执行中…"
-                        controller.runRootCommand(command) { output -> result = output }
+                        pendingRootCommand = command.trim()
+                        showCommandDialog = false
                     }
                 }) { Text("执行") }
             },
