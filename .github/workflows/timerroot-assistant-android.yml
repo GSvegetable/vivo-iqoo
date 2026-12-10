@@ -136,7 +136,7 @@ jobs:
           set -euo pipefail
           APK="TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='17' versionName='0.5.5-dev1'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -Fq "package: name='com.gongshui.timerrootassistant' versionCode='18' versionName='0.5.6-dev1'"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'GsRoot'"
           entries="$(unzip -Z1 "$APK")"
           grep -Fxq "lib/arm64-v8a/libadb.so" <<< "$entries"
