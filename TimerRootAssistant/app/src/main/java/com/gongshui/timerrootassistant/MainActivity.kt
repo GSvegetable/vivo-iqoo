@@ -784,7 +784,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (themeSnapshot != null && themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
+            // Capture the snapshot value for this draw pass. The animation effect may clear
+            // themeSnapshot while Compose is scheduling a frame; never force-unwrap mutable state
+            // from inside the deferred Canvas draw lambda.
+            val snapshotToReveal = themeSnapshot
+            if (snapshotToReveal != null && themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
                 Canvas(Modifier.fillMaxSize()) {
                     val radius = themeRevealRadius.value
                     val revealPath = Path().apply {
@@ -799,7 +803,7 @@ class MainActivity : ComponentActivity() {
                     }
                     clipPath(revealPath, clipOp = ClipOp.Difference) {
                         drawImage(
-                            themeSnapshot!!,
+                            snapshotToReveal,
                             dstSize = IntSize(size.width.toInt(), size.height.toInt())
                         )
                     }
