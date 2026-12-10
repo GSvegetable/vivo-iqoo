@@ -65,6 +65,8 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -249,6 +251,28 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
+        val deviceDisplayName = remember {
+            val rawModel = Build.MODEL.trim()
+            when (rawModel.uppercase(Locale.ROOT)) {
+                "IPA2453", "IPA2453A" -> "iQOO Pad 2"
+                else -> {
+                    val maker = when (Build.MANUFACTURER.lowercase(Locale.ROOT)) {
+                        "oppo" -> "OPPO"
+                        "xiaomi" -> "Xiaomi"
+                        "redmi" -> "Redmi"
+                        "vivo" -> "vivo"
+                        "samsung" -> "Samsung"
+                        "oneplus" -> "OnePlus"
+                        "google" -> "Google"
+                        "huawei" -> "HUAWEI"
+                        "honor" -> "HONOR"
+                        else -> Build.MANUFACTURER.replaceFirstChar { it.uppercase(Locale.ROOT) }
+                    }
+                    val model = rawModel.replace(Regex("^" + Regex.escape(Build.MANUFACTURER) + "\\s+", RegexOption.IGNORE_CASE), "").trim()
+                    if (model.isBlank()) maker else if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model"
+                }
+            }
+        }
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
             animationSpec = tween(520, easing = FastOutSlowInEasing),
@@ -351,14 +375,26 @@ class MainActivity : ComponentActivity() {
                     .hazeSource(hazeState)
             )
 
-                // The blue header is part of the same scroll motion as the page.
+                // A broad shallow arc: both ends rise slightly while the center dips to the divider.
                 val headerSurface = Color(0xFF071B36)
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(cutoutTopInset + 184.dp)
+                        .height(cutoutTopInset + 208.dp)
                         .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
+                        .clip(
+                            GenericShape { size, _ ->
+                                val rise = with(density) { 48.dp.toPx() }
+                                Path().apply {
+                                    moveTo(0f, 0f)
+                                    lineTo(size.width, 0f)
+                                    lineTo(size.width, size.height - rise)
+                                    quadraticTo(size.width / 2f, size.height, 0f, size.height - rise)
+                                    close()
+                                }
+                            }
+                        )
                         .background(headerSurface)
                 )
             AnimatedContent(
@@ -621,9 +657,13 @@ class MainActivity : ComponentActivity() {
                     // Reserve the header's natural space inside the scrolling page.
                     Spacer(Modifier.height(cutoutTopInset + 124.dp))
 
+                    var rootCardHeightPx by remember { mutableStateOf(0f) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .graphicsLayer {
+                                translationY = rootCardHeightPx / 2f + with(density) { 32.dp.toPx() }
+                            }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -651,7 +691,7 @@ class MainActivity : ComponentActivity() {
                             contentAlignment = Alignment.CenterStart
                         ) {
                             Text(
-                                "vivo iQOO Pad 2",
+                                deviceDisplayName,
                                 modifier = Modifier.padding(horizontal = 18.dp),
                                 color = if (Build.VERSION.SDK_INT < 33) Color(0xFFF4F7FF) else Color.Transparent,
                                 style = MaterialTheme.typography.titleSmall,
@@ -709,7 +749,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    var rootCardHeightPx by remember { mutableStateOf(0f) }
                     val rootCardBoundaryOffset = with(density) {
                         -(rootCardHeightPx / 2f + 52.dp.toPx())
                     }
