@@ -359,14 +359,14 @@ class MainActivity : ComponentActivity() {
                     .hazeSource(hazeState)
             )
 
-                // Opaque pinned surface keeps scrolling cards from bleeding through the title.
-                // A single soft edge shadow marks the transition into the scrolling content.
+                // The brand backdrop collapses with the title instead of remaining pinned.
+                // Its bottom edge rises with the scroll, revealing the scrolling page beneath it.
                 val headerSurface = Color(0xFF071B36)
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(cutoutTopInset + 184.dp)
+                        .height((cutoutTopInset + 184.dp) * (1f - titleCollapseProgress))
                         .background(headerSurface)
                 )
             AnimatedContent(
