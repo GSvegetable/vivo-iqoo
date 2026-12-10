@@ -124,12 +124,11 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
      MotionEvent.ACTION_UP -> {
        gestureHandler.removeCallbacks(longPressRunnable)
        isPressed=false
-       performClick()
        if(scrubbing) {
          overlay?.scrubTouch(this,event)
          scrubbing=false
        } else if(!longPressTriggered) {
-         if(isMenuTrigger) { if(menuExpanded) close() else open() } else onTap?.invoke()
+         performClick()
        }
      }
      MotionEvent.ACTION_CANCEL -> {
@@ -141,7 +140,15 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    }
    return isMenuTrigger || onTap != null
  }
- override fun performClick():Boolean { super.performClick(); return true }
+ override fun performClick():Boolean {
+   super.performClick()
+   if(isMenuTrigger) {
+     if(menuExpanded) close() else open()
+   } else {
+     onTap?.invoke()
+   }
+   return true
+ }
  fun configure(dark:Boolean,kind:String,label:String,isMenu:Boolean,select:(GlassMenuItemRecord,Int)->Unit,openChange:(Boolean)->Unit,tap:(()->Unit)?=null) {
    val previousThemeDark=lastThemeDark
    colorScheme=if(dark) "dark" else "light"; contentKind=kind; contentLabel=label
