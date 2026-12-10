@@ -800,42 +800,6 @@ class MainActivity : ComponentActivity() {
                             .graphicsLayer { translationY = -24.dp.toPx() },
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                "CVE-2026-98260",
-                                color = ink,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Surface(
-                            color = if (connected) {
-                                if (darkTheme) Color(0xFF173D2A) else Color(0xFFE4F7EA)
-                            } else {
-                                if (darkTheme) Color(0xFF30323A) else Color(0xFFE8E8ED)
-                            },
-                            shape = CircleShape
-                        ) {
-                            Text(
-                                if (connected) "已连接" else "未连接",
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                color = if (connected) {
-                                    if (darkTheme) Color(0xFF7BE0A2) else Color(0xFF18864B)
-                                } else {
-                                    if (darkTheme) Color(0xFFD0D2DA) else Color(0xFF64646B)
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
