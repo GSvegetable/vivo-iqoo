@@ -248,7 +248,7 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
-        val titleCollapseRangePx = with(density) { 72.dp.toPx() }
+        val titleCollapseRangePx = with(density) { 92.dp.toPx() }
         val titleCollapseProgress by remember {
             derivedStateOf {
                 FastOutSlowInEasing.transform((homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f))
@@ -822,36 +822,28 @@ class MainActivity : ComponentActivity() {
 
             // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage && !showSettingsPage) {
-                // Fixed silver header: independent from the day/night color scheme.
+                // Opaque pinned surface keeps scrolling cards from bleeding through the title.
+                // A single soft edge shadow marks the transition into the scrolling content.
+                val headerSurface = if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(cutoutTopInset + 184.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
-                                    if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
-                                    (if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)).copy(alpha = 0.92f),
-                                    (if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)).copy(alpha = 0.38f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
+                        .height(cutoutTopInset + 164.dp)
+                        .background(headerSurface)
                 )
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .padding(top = cutoutTopInset + 164.dp)
-                        .height(20.dp)
+                        .height(12.dp)
                         .background(
                             Brush.verticalGradient(
                                 listOf(
-                                    Color.Transparent,
-                                    if (darkTheme) Color.Black.copy(alpha = 0.20f)
-                                    else Color(0xFF6B7280).copy(alpha = 0.16f)
+                                    if (darkTheme) Color.Black.copy(alpha = 0.16f)
+                                    else Color(0xFF6B7280).copy(alpha = 0.10f),
+                                    Color.Transparent
                                 )
                             )
                         )
