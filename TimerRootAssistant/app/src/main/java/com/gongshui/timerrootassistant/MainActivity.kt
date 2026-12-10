@@ -366,22 +366,6 @@ class MainActivity : ComponentActivity() {
                         .height(cutoutTopInset + 164.dp)
                         .background(headerSurface)
                 )
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(top = cutoutTopInset + 164.dp)
-                        .height(12.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    if (darkTheme) Color.Black.copy(alpha = 0.16f)
-                                    else Color(0xFF6B7280).copy(alpha = 0.10f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
             AnimatedContent(
                 targetState = when {
                     showShizukuPage -> 1
