@@ -261,6 +261,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         var showShizukuPage by remember { mutableStateOf(false) }
+        var showSettingsPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
         val displayDeviceName = this@MainActivity.deviceName.orEmpty()
         val pageBackground by animateColorAsState(
@@ -455,6 +456,87 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Spacer(Modifier.height(18.dp))
+                }
+            } else if (showSettingsPage) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { showSettingsPage = false },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) { Text("‹ 返回", color = primaryBlue) }
+                        Text(
+                            "设置",
+                            color = ink,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("偏好与安全", color = ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("调整 GsRoot 的显示方式，并查看关键操作的安全边界。", color = secondaryText, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = cardSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("外观", color = ink, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("昼夜模式", color = ink, fontWeight = FontWeight.Medium)
+                                    Text(if (darkTheme) "当前为深色外观" else "当前为浅色外观", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                                }
+                                OutlinedButton(
+                                    onClick = onToggleTheme,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text(if (darkTheme) "切换浅色" else "切换深色") }
+                            }
+                        }
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = cardSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("操作安全", color = ink, fontWeight = FontWeight.SemiBold)
+                            Text("Root 流程", color = ink, fontWeight = FontWeight.Medium)
+                            Text("仅针对已核验的目标设备与内核。启动前必须经过系统内确认；失败后如检测到失效节点，应按提示重启，不要连续重复执行。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                            HorizontalDivider(color = if (darkTheme) Color(0xFF343640) else Color(0xFFE9E9ED))
+                            Text("Root 状态检查", color = ink, fontWeight = FontWeight.Medium)
+                            Text("只读检查现有 su 通道，不会尝试获取 Root，也不会修改系统。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                            HorizontalDivider(color = if (darkTheme) Color(0xFF343640) else Color(0xFFE9E9ED))
+                            Text("Shizuku 与无线调试", color = ink, fontWeight = FontWeight.Medium)
+                            Text("连接目标固定为本机。启动内置服务前会再次显示操作说明并要求你确认；是否授予 Shizuku 权限由你决定。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = cardSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("关于 GsRoot", color = ink, fontWeight = FontWeight.SemiBold)
+                            Text("GsRoot 0.5.6-dev1", color = ink, style = MaterialTheme.typography.bodyMedium)
+                            Text("Android ${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                            Text("Root 能力、服务身份与设备兼容性均以实际检测结果为准。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             } else {
                 Column(
@@ -660,7 +742,7 @@ class MainActivity : ComponentActivity() {
 
 
             // Keep the three glass controls pinned above the scrolling content.
-            if (!showShizukuPage) {
+            if (!showShizukuPage && !showSettingsPage) {
                 // Fixed silver header: independent from the day/night color scheme.
                 Box(
                     Modifier
