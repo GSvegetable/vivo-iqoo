@@ -590,6 +590,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                }
                     else -> {
                 Column(
                     modifier = Modifier
