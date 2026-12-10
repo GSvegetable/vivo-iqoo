@@ -33,15 +33,15 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    menu.supportsLongPressScrub=true
    device.alignment="center"
    device.openDirection="down"
-   device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-148f).coerceIn(120f,240f)
+   device.menuWidth=(resources.displayMetrics.widthPixels/resources.displayMetrics.density-148f).coerceIn(210f,280f)
    device.items=listOf(
-     GlassMenuItemRecord(id="device-name",title="设备名称",subtitle=deviceName.ifBlank { "点击授权读取真实名称" },icon="device"),
+     GlassMenuItemRecord(id="device-name",title="设备型号",subtitle=deviceName,icon="device"),
      GlassMenuItemRecord(id="kernel-version",title="内核版本",subtitle=kernelVersion,icon="clock"),
      GlassMenuItemRecord(id="android-version",title="安卓版本",subtitle=androidVersion,icon="clock"),
      GlassMenuItemRecord(id="root-status",title="Root 连接",subtitle=rootStatus,icon="check"),
      GlassMenuItemRecord(id="shizuku-status",title="Shizuku 连接",subtitle=shizukuStatus,icon="share")
    )
-   device.configure(dark,"device",deviceName,true,{_,index->if(index==0) onDeviceNameRequest()},{ open -> onDeviceOpenChange(open) })
+   device.configure(dark,"device",deviceName,true,{_,_->},{ open -> onDeviceOpenChange(open) })
    menu.configure(dark,"menu","",true,{_,index->if(index==0) { onOpenChange(false); onToggleTheme() } else onSelect(index-1)},onOpenChange)
    if(open!=latestOpen){latestOpen=open;menu.setMenuOpen(open)}
    if(deviceOpen!=latestDeviceOpen){latestDeviceOpen=deviceOpen;device.setMenuOpen(deviceOpen)}
