@@ -432,7 +432,7 @@ class MainActivity : ComponentActivity() {
                                 Text("使用系统页面显示的配对端口和 6 位配对码。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(
                                     onClick = onPair,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(14.dp)
                                 ) { Text("配对无线调试") }
                             }
@@ -442,7 +442,7 @@ class MainActivity : ComponentActivity() {
                                 Text("输入无线调试主页面的连接端口，确认后启动服务。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(
                                     onClick = onStart,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(14.dp)
                                 ) { Text("启动内置 Shizuku 服务") }
                             }
@@ -452,7 +452,7 @@ class MainActivity : ComponentActivity() {
                                 Text("服务在线后申请授权；是否允许由你确认。", color = secondaryText, style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(
                                     onClick = onGrant,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(14.dp)
                                 ) { Text("申请 GsRoot 授权") }
                             }
