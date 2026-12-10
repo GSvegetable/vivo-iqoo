@@ -383,10 +383,10 @@ class MainActivity : ComponentActivity() {
                         .fillMaxWidth()
                         .height(cutoutTopInset + 208.dp)
                         .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
-                        .background(headerSurface)
                         .clip(
                             GenericShape { size, _ ->
-                                val rise = with(density) { 48.dp.toPx() }
+                                // A more pronounced arc: the center sits 50dp below both raised ends.
+                                val rise = with(density) { 100.dp.toPx() }
                                 Path().apply {
                                     moveTo(0f, 0f)
                                     lineTo(size.width, 0f)
@@ -396,6 +396,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         )
+                        .background(headerSurface)
                 )
             AnimatedContent(
                 targetState = when {
@@ -662,10 +663,14 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer {
-                                // Counteract the parent scroll so both glass bubbles stay pinned on screen.
-                                translationY = rootCardHeightPx / 2f +
-                                    with(density) { 32.dp.toPx() } +
-                                    homeScrollState.value.toFloat()
+                                // Scroll with the page, then become sticky below the status/cutout area.
+                                val baseOffset = rootCardHeightPx / 2f + with(density) { 32.dp.toPx() }
+                                val baseTop = with(density) { cutoutTopInset + 144.dp.toPx() }
+                                val stickyTop = with(density) { cutoutTopInset + 72.dp.toPx() }
+                                translationY = maxOf(
+                                    baseOffset,
+                                    homeScrollState.value.toFloat() + stickyTop - baseTop
+                                )
                             }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
