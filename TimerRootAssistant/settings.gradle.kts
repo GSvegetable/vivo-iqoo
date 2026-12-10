@@ -24,7 +24,7 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "TimerRootAssistant"
-include(":app", ":adbpairing")
+include(":app", ":adbpairing", ":crashdoctor")
 include(":server", ":starter", ":common")
 include(":aidl", ":rish", ":shared", ":api", ":provider", ":server-shared", ":hidden-api-stub")
 project(":server").projectDir = file("../third_party/Shizuku/server")
