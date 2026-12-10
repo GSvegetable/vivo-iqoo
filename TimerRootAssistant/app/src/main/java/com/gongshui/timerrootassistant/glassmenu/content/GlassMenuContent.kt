@@ -64,6 +64,8 @@ internal class GlassMenuContent(
   var height = 0f
     private set
   var dark = true
+  /** 0..1 progress inherited from the trigger-to-menu morph. */
+  var iconAnimationProgress = 1f
 
   fun setItems(items: List<GlassMenuItemRecord>, requestedWidth: Float?, maximumWidth: Float, fontFamily: String?) {
     val typeface = resolveTypeface(fontFamily)
@@ -187,7 +189,7 @@ internal class GlassMenuContent(
       }
       val centerY = row.rect.centerY()
       if (row.item.checked == true) {
-        drawIcon(canvas, "check", null, Metrics.CheckCenter * density, centerY, 13.5f, color, 1.9f)
+        drawIcon(canvas, "check", null, Metrics.CheckCenter * density, centerY, 13.5f, color, 1.9f, row.index)
       }
       if (hasIcon(row.item)) {
         val center = (if (reservesCheck) Metrics.IconCenterWithCheck else Metrics.IconCenterPlain) * density
@@ -195,7 +197,7 @@ internal class GlassMenuContent(
         if (slot != null) {
           drawIconView(canvas, slot, center, centerY, alpha)
         } else {
-          drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
+          drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f, row.index)
         }
       }
       titlePaint.color = color
@@ -232,25 +234,49 @@ internal class GlassMenuContent(
 
   private fun drawIcon(
     canvas: Canvas, name: String?, customPath: String?, centerX: Float, centerY: Float,
-    size: Float, color: Int, weight: Float,
+    size: Float, color: Int, weight: Float, rowIndex: Int = 0,
   ) {
+    // Stagger the four action glyphs so they arrive one after another instead
+    // of appearing as a single static block. The slight overshoot is restrained
+    // to keep the glass menu feeling precise rather than playful.
+    val local = ((iconAnimationProgress - rowIndex * IconStagger) / IconDuration).coerceIn(0f, 1f)
+    val eased = 1f - (1f - local) * (1f - local) * (1f - local)
+    val overshoot = kotlin.math.sin(local * Math.PI).toFloat() * (1f - local) * IconOvershoot
+    val iconScale = IconStartScale + (1f - IconStartScale) * eased + overshoot
+    val rotation = (1f - eased) * if (rowIndex % 2 == 0) -IconStartRotation else IconStartRotation
+    val translateY = (1f - eased) * -IconStartOffset * density
+    val save = canvas.save()
+    canvas.translate(centerX, centerY + translateY)
+    canvas.rotate(rotation)
+    canvas.scale(iconScale, iconScale)
+    canvas.translate(-centerX, -centerY)
     val pixels = size * density
     val scale = pixels / 24f
     iconMatrix.setScale(scale, scale)
     iconMatrix.postTranslate(centerX - pixels / 2f, centerY - pixels / 2f)
     iconPath.reset()
     if (customPath != null) {
-      val parsed = runCatching { PathParser.createPathFromPathData(customPath) }.getOrNull() ?: return
-      parsed.transform(iconMatrix, iconPath)
-      fillPaint.color = color
-      canvas.drawPath(iconPath, fillPaint)
+      val parsed = runCatching { PathParser.createPathFromPathData(customPath) }.getOrNull()
+      if (parsed != null) {
+        parsed.transform(iconMatrix, iconPath)
+        fillPaint.color = color
+        fillPaint.alpha = (Color.alpha(color) * eased).toInt().coerceIn(0, 255)
+        canvas.drawPath(iconPath, fillPaint)
+        fillPaint.alpha = 255
+      }
+      canvas.restoreToCount(save)
       return
     }
-    val shape = GlassIcons.path(name ?: return) ?: return
-    shape.transform(iconMatrix, iconPath)
-    strokePaint.color = color
-    strokePaint.strokeWidth = weight * density
-    canvas.drawPath(iconPath, strokePaint)
+    val shape = GlassIcons.path(name ?: "")
+    if (shape != null) {
+      shape.transform(iconMatrix, iconPath)
+      strokePaint.color = color
+      strokePaint.alpha = (Color.alpha(color) * eased).toInt().coerceIn(0, 255)
+      strokePaint.strokeWidth = weight * density
+      canvas.drawPath(iconPath, strokePaint)
+      strokePaint.alpha = 255
+    }
+    canvas.restoreToCount(save)
   }
 
   private companion object {
@@ -259,5 +285,11 @@ internal class GlassMenuContent(
     const val PlateDark = .155f
     const val PlateShine = .03f
     const val PlateLight = .09f
+    const val IconStagger = .085f
+    const val IconDuration = .58f
+    const val IconStartScale = .72f
+    const val IconOvershoot = .055f
+    const val IconStartRotation = 11f
+    const val IconStartOffset = 4f
   }
 }
