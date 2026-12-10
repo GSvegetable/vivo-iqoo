@@ -1531,13 +1531,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun resolveDisplayDeviceName(): String? {
-        val candidates = mutableListOf<String?>(
-            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME),
+        // OEMs and newer Android releases may restrict individual Settings keys.
+        // A denied optional device-name lookup must never prevent the Activity from launching.
+        val candidates = mutableListOf<String?>()
+        runCatching {
+            Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+        }.onSuccess(candidates::add)
+        // bluetooth_name is restricted to legacy-target apps on recent Android versions.
+        // Treat SecurityException (and OEM-specific failures) as an unavailable optional value.
+        runCatching {
             Settings.Secure.getString(contentResolver, "bluetooth_name")
-        )
+        }.onSuccess(candidates::add)
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
-            candidates += runCatching { BluetoothAdapter.getDefaultAdapter()?.name }.getOrNull()
+            runCatching { BluetoothAdapter.getDefaultAdapter()?.name }
+                .onSuccess(candidates::add)
         }
         return candidates.firstNotNullOfOrNull { raw ->
             raw?.trim()?.takeIf { name ->
