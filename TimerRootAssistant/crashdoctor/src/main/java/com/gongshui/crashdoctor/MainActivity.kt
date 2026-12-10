@@ -162,11 +162,14 @@ class MainActivity : Activity() {
             captureThread = Thread {
                 try {
                     BufferedWriter(OutputStreamWriter(outputFile.outputStream(), Charsets.UTF_8)).use { writer ->
+                        var writtenBytes = 0L
                         process.inputStream.bufferedReader().useLines { lines ->
                             lines.forEach { line ->
-                                if (outputFile.length() < 12L * 1024L * 1024L) {
+                                val lineBytes = line.length.toLong() * 2L + 2L
+                                if (writtenBytes < 12L * 1024L * 1024L) {
                                     writer.write(line)
                                     writer.newLine()
+                                    writtenBytes += lineBytes
                                 }
                             }
                         }
