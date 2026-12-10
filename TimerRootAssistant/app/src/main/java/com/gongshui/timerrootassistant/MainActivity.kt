@@ -249,14 +249,7 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
-        val titleCollapseRangePx = with(density) { 112.dp.toPx() }
-        val titleCollapseProgress by remember {
-            derivedStateOf {
-                FastOutSlowInEasing.transform((homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f))
-            }
-        }
-        // Glass controls are page-owned: hold their visual position only while
-        // the enlarged title collapses, then let the page scroll carry them away.
+        // The complete brand header and its controls stay pinned while page content scrolls normally.
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
             animationSpec = tween(520, easing = FastOutSlowInEasing),
@@ -625,13 +618,13 @@ class MainActivity : ComponentActivity() {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // The glass controls live in this scrollable page, directly below the brand.
+                    // Reserve the fixed header area; the glass controls are pinned in place.
                     Spacer(Modifier.height(cutoutTopInset + 124.dp))
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .graphicsLayer { translationY = minOf(homeScrollState.value.toFloat(), titleCollapseRangePx) }
+                            .graphicsLayer { translationY = homeScrollState.value.toFloat() }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -717,17 +710,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    var rootCardHeightPx by remember { mutableStateOf(0f) }
-                    val rootCardInitialOffset = with(density) {
-                        -(rootCardHeightPx / 2f + 52.dp.toPx())
-                    }
                     Card(
-                        modifier = Modifier
-                            .graphicsLayer {
-                                translationY = rootCardInitialOffset * (1f - titleCollapseProgress)
-                            }
-                            .onGloballyPositioned { rootCardHeightPx = it.size.height.toFloat() }
-                            .fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -937,18 +921,8 @@ class MainActivity : ComponentActivity() {
                             .height(112.dp),
                         contentAlignment = Alignment.TopStart
                     ) {
-                        // A shrinking viewport creates a bottom-up cover instead of fading
-                        // the brand title away. The outer 92dp slot remains fixed.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(112.dp * (1f - titleCollapseProgress))
-                                .clipToBounds()
-                        ) {
+                        // Keep the brand title fully visible and stationary.
                         Column(
-                            modifier = Modifier.graphicsLayer {
-                                translationY = -8.dp.toPx() * titleCollapseProgress
-                            },
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
@@ -966,7 +940,6 @@ class MainActivity : ComponentActivity() {
                                 letterSpacing = 1.15.sp,
                                 fontWeight = FontWeight.Medium
                             )
-                        }
                         }
                     }
 
