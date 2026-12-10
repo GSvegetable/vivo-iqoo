@@ -782,6 +782,7 @@ class MainActivity : ComponentActivity() {
                 }
                 }
             }
+        }
 
 
             // Keep the three glass controls pinned above the scrolling content.
