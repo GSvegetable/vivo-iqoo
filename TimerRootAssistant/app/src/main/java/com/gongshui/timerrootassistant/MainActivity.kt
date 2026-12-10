@@ -2,6 +2,11 @@ package com.gongshui.timerrootassistant
 
 import androidx.activity.ComponentActivity
 import android.app.AlertDialog
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.RemoteInput
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.graphics.Bitmap
@@ -103,6 +108,8 @@ class MainActivity : ComponentActivity() {
     private var adbPort by mutableStateOf<Int?>(null)
     private var deviceName by mutableStateOf<String?>(null)
     private val deviceNamePermissionRequestCode = 1002
+    private val notificationPermissionRequestCode = 1003
+    private var pendingPairingPort: Int? = null
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         runOnUiThread { refreshShizukuStatus() }
@@ -904,51 +911,97 @@ class MainActivity : ComponentActivity() {
             showMessage("系统版本不支持", "Android 无线调试配对需要 Android 11（API 30）或更新版本。")
             return
         }
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 8, 24, 0)
-        }
-        val instructions = TextView(this).apply {
-            text = "先进入“开发者选项 → 无线调试 → 使用配对码配对设备”。将系统页面显示的配对端口和 6 位配对码填在这里。连接目标固定为本机 127.0.0.1，不会连接外部主机。"
-            textSize = 14f
-        }
         val portInput = EditText(this).apply {
-            hint = "配对端口（例如 37123）"
+            hint = "系统配对窗口显示的端口"
             inputType = InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
         }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+            addView(TextView(this@MainActivity).apply {
+                text = "先打开“开发者选项 → 无线调试 → 使用配对码配对设备”。这里只填写配对窗口显示的端口。确认后，GsRoot 会发送一条通知，你可以直接在通知中输入 6 位配对码，无需切回应用。"
+                textSize = 14f
+            })
+            addView(portInput)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("无线调试配对")
+            .setView(panel)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("发送配对通知", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val port = portInput.text.toString().toIntOrNull()
+                if (port == null || port !in 1..65535) {
+                    portInput.error = "请输入 1–65535 之间的端口"
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                pendingPairingPort = port
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequestCode)
+                } else {
+                    showPairingCodeNotification(port)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showPairingCodeNotification(port: Int) {
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = PairingReplyReceiver.CHANNEL_ID
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "GsRoot 无线调试配对", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val replyIntent = Intent(this, PairingReplyReceiver::class.java).apply {
+            action = PairingReplyReceiver.ACTION_REPLY
+            putExtra(PairingReplyReceiver.EXTRA_PORT, port)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+        val replyPendingIntent = PendingIntent.getBroadcast(this, port, replyIntent, flags)
+        val remoteInput = RemoteInput.Builder(PairingReplyReceiver.EXTRA_CODE)
+            .setLabel("输入系统显示的 6 位配对码")
+            .build()
+        val action = Notification.Action.Builder(
+            android.R.drawable.ic_menu_send,
+            "输入配对码",
+            replyPendingIntent
+        ).addRemoteInput(remoteInput).build()
+        val notification = Notification.Builder(this, channelId)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentTitle("GsRoot 正在等待无线调试配对码")
+            .setContentText("点击“输入配对码”，直接在通知中回复系统显示的 6 位数字。")
+            .setStyle(Notification.BigTextStyle().bigText("请保持系统无线调试的配对窗口打开，然后在此通知中输入 6 位配对码。配对码只用于本机 127.0.0.1 的 ADB 配对，不会写入诊断报告。"))
+            .addAction(action)
+            .setOngoing(false)
+            .build()
+        manager.notify(PairingReplyReceiver.NOTIFICATION_ID, notification)
+    }
+
+    private fun showPairingCodeFallback(port: Int) {
         val codeInput = EditText(this).apply {
             hint = "6 位配对码"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             setSingleLine(true)
         }
-        panel.addView(instructions)
-        panel.addView(portInput)
-        panel.addView(codeInput)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("无线调试配对")
-            .setView(panel)
+        AlertDialog.Builder(this)
+            .setTitle("输入无线调试配对码")
+            .setMessage("通知权限未开启，暂时无法使用通知内回复。")
+            .setView(codeInput)
             .setNegativeButton("取消", null)
-            .setPositiveButton("开始配对", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val port = portInput.text.toString().toIntOrNull()
+            .setPositiveButton("开始配对") { _, _ ->
                 val code = codeInput.text.toString()
-                if (port == null || port !in 1..65535) {
-                    portInput.error = "请输入 1–65535 之间的端口"
-                    return@setOnClickListener
-                }
-                if (!code.matches(Regex("[0-9]{6}"))) {
-                    codeInput.error = "请输入系统页面显示的 6 位数字配对码"
-                    return@setOnClickListener
-                }
-                dialog.dismiss()
-                rememberAdbPort(port)
-                startAdbPairing(port, code)
+                if (code.matches(Regex("[0-9]{6}"))) startAdbPairing(port, code)
+                else showMessage("配对码无效", "请输入系统页面显示的 6 位数字配对码。")
             }
-        }
-        dialog.show()
+            .show()
     }
 
     private fun startAdbPairing(port: Int, code: String) {
@@ -1129,7 +1182,7 @@ class MainActivity : ComponentActivity() {
     private fun runDiagnostics() {
         report.setLength(0)
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
-        appendReportLine("GsRoot 0.5.5-dev1")
+        appendReportLine("GsRoot " + (packageManager.getPackageInfo(packageName, 0).versionName ?: "未知版本"))
         appendReportLine("检测时间：$stamp")
         appendReportLine("")
         appendReportLine("[设备]")
@@ -1324,6 +1377,15 @@ class MainActivity : ComponentActivity() {
     @Deprecated("Deprecated in Android 13; retained for Android 12 permission callback compatibility")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == notificationPermissionRequestCode) {
+            val port = pendingPairingPort
+            pendingPairingPort = null
+            if (port != null) {
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) showPairingCodeNotification(port)
+                else showPairingCodeFallback(port)
+            }
+            return
+        }
         if (requestCode == deviceNamePermissionRequestCode) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
                 deviceName = resolveDisplayDeviceName()
