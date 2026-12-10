@@ -486,13 +486,21 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         Surface(
-                            color = if (connected) Color(0xFFE4F7EA) else Color(0xFFE8E8ED),
+                            color = if (connected) {
+                                if (darkTheme) Color(0xFF173D2A) else Color(0xFFE4F7EA)
+                            } else {
+                                if (darkTheme) Color(0xFF30323A) else Color(0xFFE8E8ED)
+                            },
                             shape = CircleShape
                         ) {
                             Text(
                                 if (connected) "已连接" else "未连接",
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                color = if (connected) Color(0xFF18864B) else Color(0xFF64646B),
+                                color = if (connected) {
+                                    if (darkTheme) Color(0xFF7BE0A2) else Color(0xFF18864B)
+                                } else {
+                                    if (darkTheme) Color(0xFFD0D2DA) else Color(0xFF64646B)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -502,7 +510,7 @@ class MainActivity : ComponentActivity() {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = ink),
+                        colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
@@ -690,7 +698,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Text(
                             "GsRoot",
-                            color = Color(0xFF252A30),
+                            color = ink,
                             style = MaterialTheme.typography.headlineMedium,
                             fontSize = 30.sp,
                             fontWeight = FontWeight.Bold
@@ -704,7 +712,7 @@ class MainActivity : ComponentActivity() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                     Box(
-                        modifier = Modifier.size(46.dp)
+                        modifier = Modifier.size(48.dp)
                             .onGloballyPositioned { coordinates ->
                                 val p = coordinates.positionInRoot()
                                 themeAnchorBounds = Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
@@ -756,14 +764,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Box(
-                        modifier=Modifier.weight(1f).height(46.dp),
+                        modifier=Modifier.weight(1f).height(48.dp),
                         contentAlignment=Alignment.Center
                     ) {
                         Row(
                             modifier=Modifier
                                 .wrapContentWidth()
                                 .widthIn(min=120.dp,max=210.dp)
-                                .height(46.dp)
+                                .height(48.dp)
                                 .onGloballyPositioned { coordinates ->
                                     val p=coordinates.positionInRoot()
                                     deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
