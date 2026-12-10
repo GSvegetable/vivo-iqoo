@@ -249,7 +249,6 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
-        // The complete brand header and its controls stay pinned while page content scrolls normally.
         val themeIconProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (darkTheme) 1f else 0f,
             animationSpec = tween(520, easing = FastOutSlowInEasing),
@@ -352,13 +351,14 @@ class MainActivity : ComponentActivity() {
                     .hazeSource(hazeState)
             )
 
-                // Keep the blue brand header fixed; only the content below it scrolls.
+                // The blue header is part of the same scroll motion as the page.
                 val headerSurface = Color(0xFF071B36)
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(cutoutTopInset + 184.dp)
+                        .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
                         .background(headerSurface)
                 )
             AnimatedContent(
@@ -618,13 +618,12 @@ class MainActivity : ComponentActivity() {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Reserve the fixed header area; the glass controls are pinned in place.
+                    // Reserve the header's natural space inside the scrolling page.
                     Spacer(Modifier.height(cutoutTopInset + 124.dp))
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .graphicsLayer { translationY = homeScrollState.value.toFloat() }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -710,8 +709,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    var rootCardHeightPx by remember { mutableStateOf(0f) }
+                    val rootCardBoundaryOffset = with(density) {
+                        -(rootCardHeightPx / 2f + 52.dp.toPx())
+                    }
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .graphicsLayer { translationY = rootCardBoundaryOffset }
+                            .onGloballyPositioned { rootCardHeightPx = it.size.height.toFloat() }
+                            .fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -904,7 +910,7 @@ class MainActivity : ComponentActivity() {
         }
 
 
-            // Keep the three glass controls pinned above the scrolling content.
+            // The brand title scrolls together with the blue header and page.
             if (!showShizukuPage && !showSettingsPage) {
                 Column(
                     modifier = Modifier
@@ -912,16 +918,16 @@ class MainActivity : ComponentActivity() {
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
                         .padding(top = cutoutTopInset + 16.dp)
+                        .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            // Keep this title slot fixed so the two glass controls never
-                            // shift vertically when the page is scrolled.
+                            // Keep the title's layout size stable while the whole header scrolls.
                             .height(112.dp),
                         contentAlignment = Alignment.TopStart
                     ) {
-                        // Keep the brand title fully visible and stationary.
+                        // Keep the brand title fully visible; it moves with the header.
                         Column(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
