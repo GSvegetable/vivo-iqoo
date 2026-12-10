@@ -1080,6 +1080,10 @@ class MainActivity : ComponentActivity() {
                         DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
                         DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
                         DropdownMenuItem(text = { Text("设置") }, onClick = { menuExpanded = false; showSettingsPage = true })
+                        DropdownMenuItem(
+                            text = { Text(if (darkTheme) "切换到浅色模式" else "切换到深色模式") },
+                            onClick = { menuExpanded = false; toggleThemeWithReveal() }
+                        )
                     }
                 }
             }
