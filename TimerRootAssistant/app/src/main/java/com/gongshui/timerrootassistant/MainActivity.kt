@@ -361,7 +361,7 @@ class MainActivity : ComponentActivity() {
 
                 // Opaque pinned surface keeps scrolling cards from bleeding through the title.
                 // A single soft edge shadow marks the transition into the scrolling content.
-                val headerSurface = if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)
+                val headerSurface = Color(0xFF071B36)
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
@@ -662,7 +662,7 @@ class MainActivity : ComponentActivity() {
                             Text(
                                 "vivo iQOO Pad 2",
                                 modifier = Modifier.padding(horizontal = 18.dp),
-                                color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
+                                color = if (Build.VERSION.SDK_INT < 33) Color(0xFFF4F7FF) else Color.Transparent,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
@@ -707,7 +707,7 @@ class MainActivity : ComponentActivity() {
                                 for (line in -1..1) {
                                     val y = center.y + line * 5.2.dp.toPx()
                                     drawLine(
-                                        ink,
+                                        Color(0xFFF4F7FF),
                                         Offset(center.x - 7.dp.toPx(), y),
                                         Offset(center.x + 7.dp.toPx(), y),
                                         stroke,
@@ -951,7 +951,7 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text(
                                 "GsRoot",
-                                color = ink,
+                                color = Color(0xFFF7F9FF),
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontSize = 40.sp,
                                 fontWeight = FontWeight.Bold,
@@ -959,7 +959,7 @@ class MainActivity : ComponentActivity() {
                             )
                             Text(
                                 "0.5.6 DEV",
-                                color = secondaryText.copy(alpha = 0.78f),
+                                color = Color(0xFFB8C9E2),
                                 fontSize = 12.sp,
                                 letterSpacing = 1.15.sp,
                                 fontWeight = FontWeight.Medium
