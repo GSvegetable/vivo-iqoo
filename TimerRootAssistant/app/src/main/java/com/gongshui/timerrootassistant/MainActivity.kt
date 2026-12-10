@@ -261,7 +261,6 @@ class MainActivity : ComponentActivity() {
         )
         val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-        var themeAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var deviceAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var themeButtonCenter by remember { mutableStateOf(Offset.Zero) }
         var themeRevealKey by remember { mutableIntStateOf(0) }
@@ -874,114 +873,109 @@ class MainActivity : ComponentActivity() {
                             },
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        Text(
-                            "GsRoot",
-                            color = ink,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "GsRoot",
+                                color = ink,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.8).sp
+                            )
+                            Text(
+                                "0.5.6 DEV",
+                                color = secondaryText.copy(alpha = 0.78f),
+                                fontSize = 11.sp,
+                                letterSpacing = 1.15.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                    Box(
-                        modifier = Modifier.size(48.dp)
-                            .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
-                                contentDescription = if (darkTheme) "切换到浅色模式" else "切换到深色模式"
-                                role = Role.Button
-                            } else Modifier)
-                            .onGloballyPositioned { coordinates ->
-                                val p = coordinates.positionInRoot()
-                                themeAnchorBounds = Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
-                                themeButtonCenter = Offset(p.x+coordinates.size.width/2f,p.y+coordinates.size.height/2f)
-                            }
-                            .then(if (Build.VERSION.SDK_INT < 33) Modifier
-                                .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
-                                .clickable { toggleThemeWithReveal() } else Modifier),
-                        contentAlignment=Alignment.Center
-                    ) {
-                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val c=Offset(size.width/2f,size.height/2f)
-                            val r=size.minDimension*.39f
-                            val stroke=1.8.dp.toPx()
-                            val progress=themeIconProgress.coerceIn(0f,1f)
-                            if(progress<.999f) {
-                                val moonY=c.y+progress*r*.48f+1.2.dp.toPx()
-                                val moon=Path().apply {
-                                    moveTo(c.x+r*.16f,moonY-r*.86f)
-                                    cubicTo(c.x-r*.92f,moonY-r*.70f,c.x-r*.92f,moonY+r*.70f,c.x+r*.16f,moonY+r*.86f)
-                                    cubicTo(c.x+r*.38f,moonY+r*.88f,c.x+r*.48f,moonY+r*.76f,c.x+r*.38f,moonY+r*.62f)
-                                    cubicTo(c.x-r*.10f,moonY+r*.30f,c.x-r*.10f,moonY-r*.30f,c.x+r*.38f,moonY-r*.62f)
-                                    cubicTo(c.x+r*.48f,moonY-r*.76f,c.x+r*.38f,moonY-r*.88f,c.x+r*.16f,moonY-r*.86f)
-                                    close()
-                                }
-                                drawPath(moon,ink.copy(alpha=1f-progress))
-                            }
-                            if(progress>.001f) {
-                                val sunY=c.y+(1f-progress)*r*.48f
-                                drawArc(
-                                    color=ink.copy(alpha=progress),
-                                    startAngle=180f,sweepAngle=-180f,useCenter=false,
-                                    topLeft=Offset(c.x-r,sunY-r),
-                                    size=androidx.compose.ui.geometry.Size(r*2,r*2),
-                                    style=androidx.compose.ui.graphics.drawscope.Stroke(stroke,cap=StrokeCap.Round)
-                                )
-                                drawLine(ink.copy(alpha=progress),Offset(c.x-r,sunY),Offset(c.x+r,sunY),stroke,cap=StrokeCap.Round)
-                            }
-                        }
-                    }
-                    Box(
-                        modifier=Modifier.weight(1f).height(48.dp),
-                        contentAlignment=Alignment.Center
-                    ) {
-                        Row(
-                            modifier=Modifier
-                                .wrapContentWidth()
-                                .widthIn(min=120.dp,max=210.dp)
+                        // Device identity is the first of the two retained glass controls.
+                        Box(
+                            modifier = Modifier
+                                .widthIn(min = 156.dp, max = 236.dp)
                                 .height(48.dp)
                                 .onGloballyPositioned { coordinates ->
-                                    val p=coordinates.positionInRoot()
-                                    deviceAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                                    val p = coordinates.positionInRoot()
+                                    deviceAnchorBounds = Rect(
+                                        p.x, p.y,
+                                        p.x + coordinates.size.width,
+                                        p.y + coordinates.size.height
+                                    )
                                 }
-                                .then(if(Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
-                                    input=HazeInput.Sources(hazeState),style=menuGlassStyle,performanceMode=HazePerformanceMode.Quality
-                                ) else Modifier),
-                            verticalAlignment=Alignment.CenterVertically,
-                            horizontalArrangement=Arrangement.Center
+                                .then(
+                                    if (Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
+                                        input = HazeInput.Sources(hazeState),
+                                        style = menuGlassStyle,
+                                        performanceMode = HazePerformanceMode.Quality
+                                    ) else Modifier
+                                ),
+                            contentAlignment = Alignment.CenterStart
                         ) {
                             Text(
-                                displayDeviceName,modifier=Modifier.padding(horizontal=14.dp),
-                                color=if(Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
-                                style=MaterialTheme.typography.titleSmall,fontSize=13.sp,fontWeight=FontWeight.Normal,maxLines=1,
-                                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                displayDeviceName.ifBlank { Build.MODEL },
+                                modifier = Modifier.padding(horizontal = 18.dp),
+                                color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
-                    }
-                    Box(
-                        modifier=Modifier.size(48.dp)
-                            .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
-                                contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
-                                role = Role.Button
-                            } else Modifier)
-                            .onGloballyPositioned { coordinates ->
-                                val p=coordinates.positionInRoot()
-                                menuAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
+                                    contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
+                                    role = Role.Button
+                                } else Modifier)
+                                .onGloballyPositioned { coordinates ->
+                                    val p = coordinates.positionInRoot()
+                                    menuAnchorBounds = Rect(
+                                        p.x, p.y,
+                                        p.x + coordinates.size.width,
+                                        p.y + coordinates.size.height
+                                    )
+                                    themeButtonCenter = Offset(
+                                        p.x + coordinates.size.width / 2f,
+                                        p.y + coordinates.size.height / 2f
+                                    )
+                                }
+                                .then(
+                                    if (Build.VERSION.SDK_INT < 33) Modifier
+                                        .hazeGlass(
+                                            input = HazeInput.Sources(hazeState),
+                                            style = circleGlassStyle,
+                                            performanceMode = HazePerformanceMode.Quality
+                                        )
+                                        .clickable { menuExpanded = !menuExpanded }
+                                    else Modifier
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val stroke = 1.8.dp.toPx()
+                                for (line in -1..1) {
+                                    val y = center.y + line * 5.2.dp.toPx()
+                                    drawLine(
+                                        ink,
+                                        Offset(center.x - 7.dp.toPx(), y),
+                                        Offset(center.x + 7.dp.toPx(), y),
+                                        stroke,
+                                        cap = StrokeCap.Round
+                                    )
+                                }
                             }
-                            .then(if(Build.VERSION.SDK_INT < 33) Modifier
-                                .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
-                                .clickable { menuExpanded=!menuExpanded } else Modifier),
-                        contentAlignment=Alignment.Center
-                    ) {
-                        if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
-                            val center=Offset(size.width/2f,size.height/2f)
-                            val radius=1.9.dp.toPx()
-                            val gap=5.2.dp.toPx()
-                            for(dot in -1..1) drawCircle(ink,radius,Offset(center.x+dot*gap,center.y))
                         }
                     }
                     }
@@ -1035,14 +1029,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (!showShizukuPage && !showSettingsPage && themeAnchorBounds != Rect.Zero && deviceAnchorBounds != Rect.Zero &&
+            if (!showShizukuPage && !showSettingsPage && deviceAnchorBounds != Rect.Zero &&
                 menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
                 AndroidView(
                     modifier=Modifier.fillMaxSize().zIndex(20f),
                     factory={ context -> com.gongshui.timerrootassistant.glassmenu.GlassMenuHostView(context) },
                     update={ glassMenu ->
                         glassMenu.configure(
-                            RectF(themeAnchorBounds.left,themeAnchorBounds.top,themeAnchorBounds.right,themeAnchorBounds.bottom),
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
                             deviceName=displayDeviceName,
@@ -1055,7 +1048,6 @@ class MainActivity : ComponentActivity() {
                                 else openDeviceSettings(selected)
                             },
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
-                            onToggleTheme=toggleThemeWithReveal,
                             onOpenChange={ menuExpanded=it; if(it) deviceExpanded=false },
                             onDeviceOpenChange={ deviceExpanded=it; if(it) menuExpanded=false },
                             onSelect={ selected ->
@@ -1066,6 +1058,7 @@ class MainActivity : ComponentActivity() {
                                     2 -> onRootCheck()
                                     3 -> onShare()
                                     4 -> showSettingsPage = true
+                                    5 -> toggleThemeWithReveal()
                                 }
                             }
                         )
