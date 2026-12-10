@@ -383,6 +383,7 @@ class MainActivity : ComponentActivity() {
                         .fillMaxWidth()
                         .height(cutoutTopInset + 208.dp)
                         .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
+                        .background(headerSurface)
                         .clip(
                             GenericShape { size, _ ->
                                 val rise = with(density) { 48.dp.toPx() }
@@ -395,7 +396,6 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         )
-                        .background(headerSurface)
                 )
             AnimatedContent(
                 targetState = when {
@@ -662,7 +662,10 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer {
-                                translationY = rootCardHeightPx / 2f + with(density) { 32.dp.toPx() }
+                                // Counteract the parent scroll so both glass bubbles stay pinned on screen.
+                                translationY = rootCardHeightPx / 2f +
+                                    with(density) { 32.dp.toPx() } +
+                                    homeScrollState.value.toFloat()
                             }
                             .padding(top = 8.dp, bottom = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
