@@ -758,7 +758,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val rootCardBoundaryOffset = with(density) {
-                        -(rootCardHeightPx / 2f + 20.dp.toPx())
+                        -(rootCardHeightPx / 2f + 44.dp.toPx())
                     }
                     Card(
                         modifier = Modifier
@@ -770,32 +770,15 @@ class MainActivity : ComponentActivity() {
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
-                            Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("ROOT", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Surface(color = Color(0xFF343438), shape = CircleShape) {
-                                    Text(
-                                        "V19.1",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        color = Color(0xFFD7D7DC),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
                             Text(
-                                "iQOO Pad 2 · 临时 Root · 重启失效",
-                                color = Color(0xFFE0E0E5),
-                                style = MaterialTheme.typography.bodySmall
+                                "CVE-2026-98260",
+                                color = Color.White,
+                                fontSize = 21.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            if (rootBusy && rootTitle.isNotBlank()) {
-                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1)
-                            }
                             Button(
                                 onClick = onStartRoot,
                                 enabled = !rootBusy,
