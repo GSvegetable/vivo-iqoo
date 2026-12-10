@@ -26,7 +26,7 @@ dependencyResolutionManagement {
 rootProject.name = "TimerRootAssistant"
 include(":app", ":adbpairing", ":crashdoctor")
 include(":server", ":starter", ":common")
-include(":aidl", ":rish", ":shared", ":api", ":provider", ":server-shared", ":hidden-api-stub")
+include(":aidl", ":rish", ":shared", ":api", ":provider", ":server-shared")
 project(":server").projectDir = file("../third_party/Shizuku/server")
 project(":starter").projectDir = file("../third_party/Shizuku/starter")
 project(":common").projectDir = file("../third_party/Shizuku/common")
@@ -36,4 +36,3 @@ project(":shared").projectDir = file("../third_party/Shizuku/api/shared")
 project(":api").projectDir = file("../third_party/Shizuku/api/api")
 project(":provider").projectDir = file("../third_party/Shizuku/api/provider")
 project(":server-shared").projectDir = file("../third_party/Shizuku/api/server-shared")
-project(":hidden-api-stub").projectDir = file("../third_party/Shizuku/api/demo-hidden-api-stub")
