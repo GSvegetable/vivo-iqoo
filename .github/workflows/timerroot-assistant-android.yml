@@ -128,7 +128,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: TimerRootAssistant
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug :crashdoctor:assembleDebug
 
       - name: Verify APK payloads and application identity
         shell: bash
@@ -188,11 +188,24 @@ jobs:
 
           echo "GsRoot APK verification passed."
           sha256sum "$APK"
+          DOCTOR="TimerRootAssistant/crashdoctor/build/outputs/apk/debug/crashdoctor-debug.apk"
+          test -s "$DOCTOR"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$DOCTOR" | grep -Fq "package: name='com.gongshui.crashdoctor' versionCode='1' versionName='1.0.0'"
+          echo "Crash Doctor APK verification passed."
+          sha256sum "$DOCTOR"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GsRoot-debug-apk
           path: TimerRootAssistant/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Crash Doctor APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GsRoot-Crash-Doctor-debug-apk
+          path: TimerRootAssistant/crashdoctor/build/outputs/apk/debug/crashdoctor-debug.apk
           if-no-files-found: error
           retention-days: 14
