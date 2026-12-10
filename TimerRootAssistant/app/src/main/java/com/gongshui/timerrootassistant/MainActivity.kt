@@ -260,6 +260,17 @@ class MainActivity : ComponentActivity() {
                 themeRevealRadius.snapTo(0f)
             }
         }
+        val toggleThemeWithReveal: () -> Unit = {
+            val decorView = window.decorView
+            if (decorView.width > 0 && decorView.height > 0) {
+                val snapshot = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
+                decorView.draw(android.graphics.Canvas(snapshot))
+                themeSnapshot = snapshot.asImageBitmap()
+                themeRevealTargetRadius = hypot(decorView.width.toFloat(), decorView.height.toFloat())
+            }
+            themeRevealKey++
+            onToggleTheme()
+        }
         var showShizukuPage by remember { mutableStateOf(false) }
         var showSettingsPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
@@ -505,8 +516,14 @@ class MainActivity : ComponentActivity() {
                                     Text(if (darkTheme) "当前为深色外观" else "当前为浅色外观", color = secondaryText, style = MaterialTheme.typography.bodySmall)
                                 }
                                 OutlinedButton(
-                                    onClick = onToggleTheme,
-                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    onClick = toggleThemeWithReveal,
+                                    modifier = Modifier.heightIn(min = 48.dp).onGloballyPositioned { coordinates ->
+                                        val p = coordinates.positionInRoot()
+                                        themeButtonCenter = Offset(
+                                            p.x + coordinates.size.width / 2f,
+                                            p.y + coordinates.size.height / 2f
+                                        )
+                                    },
                                     shape = RoundedCornerShape(14.dp)
                                 ) { Text(if (darkTheme) "切换浅色" else "切换深色") }
                             }
@@ -811,17 +828,7 @@ class MainActivity : ComponentActivity() {
                             }
                             .then(if (Build.VERSION.SDK_INT < 33) Modifier
                                 .hazeGlass(input=HazeInput.Sources(hazeState),style=circleGlassStyle,performanceMode=HazePerformanceMode.Quality)
-                                .clickable {
-                                    val decorView=window.decorView
-                                    if(decorView.width>0 && decorView.height>0) {
-                                        val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
-                                        decorView.draw(android.graphics.Canvas(snapshot))
-                                        themeSnapshot=snapshot.asImageBitmap()
-                                        themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
-                                    }
-                                    themeRevealKey++
-                                    onToggleTheme()
-                                } else Modifier),
+                                .clickable { toggleThemeWithReveal() } else Modifier),
                         contentAlignment=Alignment.Center
                     ) {
                         if(Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
@@ -970,17 +977,7 @@ class MainActivity : ComponentActivity() {
                                 else openDeviceSettings(selected)
                             },
                             open=menuExpanded,deviceOpen=deviceExpanded,dark=darkTheme,
-                            onToggleTheme={
-                                val decorView=window.decorView
-                                if(decorView.width>0 && decorView.height>0) {
-                                    val snapshot=Bitmap.createBitmap(decorView.width,decorView.height,Bitmap.Config.ARGB_8888)
-                                    decorView.draw(android.graphics.Canvas(snapshot))
-                                    themeSnapshot=snapshot.asImageBitmap()
-                                    themeRevealTargetRadius=hypot(decorView.width.toFloat(),decorView.height.toFloat())
-                                }
-                                themeRevealKey++
-                                onToggleTheme()
-                            },
+                            onToggleTheme=toggleThemeWithReveal,
                             onOpenChange={ menuExpanded=it; if(it) deviceExpanded=false },
                             onDeviceOpenChange={ deviceExpanded=it; if(it) menuExpanded=false },
                             onSelect={ selected ->
