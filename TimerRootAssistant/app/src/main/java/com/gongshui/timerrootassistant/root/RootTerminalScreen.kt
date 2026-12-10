@@ -3,6 +3,7 @@ package com.gongshui.timerrootassistant.root
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,19 +43,21 @@ fun RootTerminalScreen(
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .imePadding()
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("‹ 返回") }
+            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("‹ 返回") }
             Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Root 终端", color = ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 Text("实时会话", color = muted, fontSize = 11.sp, letterSpacing = .4.sp)
             }
-            TextButton(onClick = onShareReport) { Text("分享报告") }
+            TextButton(onClick = onShareReport, modifier = Modifier.heightIn(min = 48.dp)) { Text("分享报告") }
         }
 
         Column(
@@ -118,9 +121,9 @@ fun RootTerminalScreen(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { showCommandDialog = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("Root 命令通道") }
-            OutlinedButton(onClick = { controller.rebootDevice() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("重启设备") }
-            OutlinedButton(onClick = { controller.stopSession() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("结束") }
+            OutlinedButton(onClick = { showCommandDialog = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Root 命令通道") }
+            OutlinedButton(onClick = { controller.rebootDevice() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("重启设备") }
+            OutlinedButton(onClick = { controller.stopSession() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("结束") }
         }
         Text("命令会直接作用于当前设备。执行前请确认命令内容。", color = muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp))
     }
