@@ -122,13 +122,11 @@ jobs:
               raise SystemExit("Multiple Kotlin Android plugin declarations; refusing an unsafe patch")
           PY
 
-      - name: Compile native ADB and Shizuku starter
+      - name: Build native components and debug APK
         working-directory: TimerRootAssistant
-        run: gradle --no-daemon :adbpairing:externalNativeBuildDebug
-
-      - name: Build debug APK
-        working-directory: TimerRootAssistant
-        run: gradle --no-daemon :app:assembleDebug
+        # Run both task sets in one Gradle invocation: avoids starting a second JVM
+        # and configuring the full multi-project Shizuku build twice.
+        run: gradle --no-daemon --parallel --build-cache :adbpairing:externalNativeBuildDebug :app:assembleDebug
 
       - name: Verify APK payloads and application identity
         shell: bash
