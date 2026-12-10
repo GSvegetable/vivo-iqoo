@@ -31,6 +31,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
@@ -339,7 +341,20 @@ class MainActivity : ComponentActivity() {
                     .hazeSource(hazeState)
             )
 
-            if (showShizukuPage) {
+            AnimatedContent(
+                targetState = when {
+                    showShizukuPage -> 1
+                    showSettingsPage -> 2
+                    else -> 0
+                },
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInVertically { it / 24 }) togetherWith
+                        (fadeOut(tween(160)) + slideOutVertically { -it / 24 })
+                },
+                label = "section-page-transition"
+            ) { page ->
+                when (page) {
+                    1 -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -471,7 +486,8 @@ class MainActivity : ComponentActivity() {
                     }
                     Spacer(Modifier.height(18.dp))
                 }
-            } else if (showSettingsPage) {
+                    }
+                    2 -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -561,7 +577,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-            } else {
+                    else -> {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -763,6 +779,7 @@ class MainActivity : ComponentActivity() {
                         color = secondaryText,
                         style = MaterialTheme.typography.labelSmall
                     )
+                }
                 }
             }
 
