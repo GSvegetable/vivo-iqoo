@@ -31,6 +31,7 @@ fun RootTerminalScreen(
     var input by remember { mutableStateOf("") }
     var showCommandDialog by remember { mutableStateOf(false) }
     var pendingRootCommand by remember { mutableStateOf<String?>(null) }
+    var rootCommandResult by remember { mutableStateOf<String?>(null) }
     var showRebootConfirm by remember { mutableStateOf(false) }
     val ready = controller.rootReady
     val ink = MaterialTheme.colorScheme.onBackground
@@ -150,13 +151,33 @@ fun RootTerminalScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingRootCommand = null
+                    rootCommandResult = "执行中…"
                     controller.runRootCommand(commandToRun) { output ->
-                        input = ""
+                        rootCommandResult = output
                     }
                 }) { Text("确认执行", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRootCommand = null }) { Text("取消") }
+            }
+        )
+    }
+
+    if (rootCommandResult != null) {
+        AlertDialog(
+            onDismissRequest = { rootCommandResult = null },
+            title = { Text("Root 命令结果") },
+            text = {
+                SelectionContainer {
+                    Text(
+                        rootCommandResult.orEmpty().takeLast(4000),
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { rootCommandResult = null }) { Text("关闭") }
             }
         )
     }
@@ -180,7 +201,6 @@ fun RootTerminalScreen(
 
     if (showCommandDialog) {
         var command by remember { mutableStateOf("") }
-        var result by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showCommandDialog = false },
             title = { Text("Root 命令通道") },
@@ -188,11 +208,6 @@ fun RootTerminalScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("该通道由 Root 侧脚本维持，会话关闭后仍可使用，直到设备重启。", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(value = command, onValueChange = { command = it }, label = { Text("命令") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
-                    result?.let {
-                        SelectionContainer {
-                            Text(it.takeLast(2000), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.heightIn(max = 220.dp))
-                        }
-                    }
                 }
             },
             confirmButton = {
