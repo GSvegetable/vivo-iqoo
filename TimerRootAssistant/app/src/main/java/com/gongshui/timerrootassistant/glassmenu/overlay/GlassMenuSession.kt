@@ -216,6 +216,11 @@ internal class GlassMenuSession(
     renderer.prepare(state)
     renderer.drawGlass(canvas, backdrop, state, limits)
 
+    // The text RenderNode is cached, so explicitly refresh it while the morph
+    // is moving; this lets the four row icons animate independently in sync
+    // with the glass expansion without introducing another frame scheduler.
+    content.iconAnimationProgress = frame.contentProgress.coerceIn(0f, 1f)
+    if (animating) rowsDirty = true
     val rows = recordRows() ?: return
     val width = target.width()
     val height = target.height()
@@ -344,6 +349,7 @@ internal class GlassMenuSession(
     )
     canvas.scale(uniformScale, uniformScale)
     updatePlateRect()
+    content.iconAnimationProgress = frame.contentProgress.coerceIn(0f, 1f)
     content.drawPlate(canvas, plateRect, plateAlpha.value, plateRect.centerX(), anchor.config.highlightOpacity, 0f)
     content.draw(canvas, scroll)
     canvas.restoreToCount(save)
