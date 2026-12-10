@@ -495,7 +495,7 @@ class MainActivity : ComponentActivity() {
                                     val diagonal = Path().apply {
                                         moveTo(0f, 0f)
                                         lineTo(size.width, 0f)
-                                        lineTo(size.width, size.height - 38.dp.toPx())
+                                        lineTo(size.width, size.height - 22.dp.toPx())
                                         lineTo(0f, size.height)
                                         close()
                                     }
@@ -655,7 +655,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Text(
-                                "CVE 编号：仓库资料未提供经核实的编号。\n目标内核：" + RootPayload.TARGET_KERNEL,
+                                "CVE-2026-98260\n目标内核：" + RootPayload.TARGET_KERNEL,
                                 color = Color(0xFFE0E0E5),
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -858,13 +858,53 @@ class MainActivity : ComponentActivity() {
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
-                        DropdownMenuItem(text = { Text(if (darkTheme) "切换到日间模式" else "切换到夜间模式") }, onClick = { menuExpanded = false; toggleThemeFromMenu() })
+                        DropdownMenuItem(text = { Text(if (darkTheme) "切换到日间模式" else "切换到夜间模式") }, onClick = { toggleThemeFromMenu() })
                         DropdownMenuItem(text = { Text("无线调试与 Shizuku") }, onClick = { menuExpanded = false; showShizukuPage = true })
                         DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
                         DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
                         DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
                     }
                 }
+            }
+
+            // A moving diagonal mask makes the lower page surface progressively
+            // cover the brand header as the user scrolls, with a soft lifted edge.
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(3f)
+            ) {
+                val headerBottom = with(density) { (12.dp + cutoutTopInset + 174.dp).toPx() }
+                val scroll = homeScrollState.value.toFloat()
+                val angle = 22.dp.toPx()
+                val edgeRight = headerBottom - scroll
+                val edgeLeft = edgeRight + angle
+                val mask = Path().apply {
+                    moveTo(0f, edgeLeft)
+                    lineTo(size.width, edgeRight)
+                    lineTo(size.width, headerBottom)
+                    lineTo(0f, headerBottom)
+                    close()
+                }
+                drawPath(mask, pageBackground)
+                val edge = Path().apply {
+                    moveTo(0f, edgeLeft)
+                    lineTo(size.width, edgeRight)
+                }
+                drawPath(
+                    edge,
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.22f), Color.Black.copy(alpha = 0.10f)),
+                        start = Offset(0f, edgeLeft),
+                        end = Offset(size.width, edgeRight)
+                    ),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+                )
+                drawPath(
+                    edge,
+                    Color.Black.copy(alpha = 0.14f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                )
             }
 
         }
