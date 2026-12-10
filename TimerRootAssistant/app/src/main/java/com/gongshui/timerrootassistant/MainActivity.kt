@@ -356,6 +356,32 @@ class MainActivity : ComponentActivity() {
                     .hazeSource(hazeState)
             )
 
+                // Opaque pinned surface keeps scrolling cards from bleeding through the title.
+                // A single soft edge shadow marks the transition into the scrolling content.
+                val headerSurface = if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(cutoutTopInset + 164.dp)
+                        .background(headerSurface)
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(top = cutoutTopInset + 164.dp)
+                        .height(12.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    if (darkTheme) Color.Black.copy(alpha = 0.16f)
+                                    else Color(0xFF6B7280).copy(alpha = 0.10f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
             AnimatedContent(
                 targetState = when {
                     showShizukuPage -> 1
@@ -822,32 +848,6 @@ class MainActivity : ComponentActivity() {
 
             // Keep the three glass controls pinned above the scrolling content.
             if (!showShizukuPage && !showSettingsPage) {
-                // Opaque pinned surface keeps scrolling cards from bleeding through the title.
-                // A single soft edge shadow marks the transition into the scrolling content.
-                val headerSurface = if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7)
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(cutoutTopInset + 164.dp)
-                        .background(headerSurface)
-                )
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(top = cutoutTopInset + 164.dp)
-                        .height(12.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    if (darkTheme) Color.Black.copy(alpha = 0.16f)
-                                    else Color(0xFF6B7280).copy(alpha = 0.10f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
