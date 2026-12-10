@@ -23,7 +23,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
    configured=true
    applyPositions()
    menu.items=listOf(
-     GlassMenuItemRecord(id="theme",title=if(dark) "切换到日间模式" else "切换到夜间模式",icon="theme"),
+     GlassMenuItemRecord(id="theme",title=if(dark) "切换到日间模式" else "切换到夜间模式",icon=if(dark) "sun" else "moon"),
      GlassMenuItemRecord(id="shizuku",title="无线调试与 Shizuku",icon="share"),
      GlassMenuItemRecord(id="diagnostics",title="检测设备信息",icon="grid"),
      GlassMenuItemRecord(id="root",title="检查 Root 通道",icon="check"),
@@ -42,7 +42,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="shizuku-status",title="Shizuku 连接",subtitle=shizukuStatus,icon="share")
    )
    device.configure(dark,"device",deviceName,true,{_,_->},{ open -> onDeviceOpenChange(open) })
-   menu.configure(dark,"menu","",true,{_,index->if(index==0) { onOpenChange(false); onToggleTheme() } else onSelect(index-1)},onOpenChange)
+   menu.configure(dark,"menu","",true,{_,index->if(index==0) onToggleTheme() else onSelect(index-1)},onOpenChange)
    if(open!=latestOpen){latestOpen=open;menu.setMenuOpen(open)}
    if(deviceOpen!=latestDeviceOpen){latestDeviceOpen=deviceOpen;device.setMenuOpen(deviceOpen)}
  }
