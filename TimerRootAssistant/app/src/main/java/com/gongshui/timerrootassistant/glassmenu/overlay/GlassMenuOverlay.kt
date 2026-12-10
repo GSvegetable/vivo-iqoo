@@ -119,11 +119,42 @@ internal class GlassMenuOverlay private constructor(
   override fun onDraw(canvas: Canvas) {
     limits.set(0, 0, width, height)
     val active = session
-    if (!supportsGlass || !canvas.isHardwareAccelerated) {
-      active?.drawFallback(canvas)
+    if (!supportsGlass || !canvas.isHardwareAccelerated || glassRenderingDisabled) {
+      drawSafeFallback(canvas, active)
       return
     }
-    drawGlass(canvas, active)
+    try {
+      drawGlass(canvas, active)
+    } catch (_: Throwable) {
+      // Some OEM GPU/RenderNode implementations fail while compiling or drawing
+      // the glass pipeline. A visual effect must never take down the launcher
+      // Activity: permanently switch this overlay to its Canvas fallback.
+      glassRenderingDisabled = true
+      drawSafeFallback(canvas, active)
+    }
+  }
+
+  private var glassRenderingDisabled = false
+
+  private fun drawSafeFallback(canvas: Canvas, active: GlassMenuSession?) {
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    for (anchor in anchors) {
+      if (!anchor.isShown || anchor.width <= 0 || anchor.height <= 0) continue
+      anchorRect(anchor, restRect)
+      paint.color = if (anchor.isDark()) Color.rgb(45, 45, 50) else Color.rgb(235, 235, 242)
+      paint.alpha = (anchor.effectiveAlpha().coerceIn(0f, 1f) * 235f).toInt()
+      val radius = min(restRect.width(), restRect.height()) * .5f
+      canvas.drawRoundRect(restRect, radius, radius, paint)
+      if (anchor === active?.anchor) continue
+      if (anchor.width >= anchor.height && anchor.width < 70f * density) {
+        paint.color = if (anchor.isDark()) Color.WHITE else Color.rgb(35, 35, 40)
+        paint.alpha = 255
+        val cx = restRect.centerX()
+        val cy = restRect.centerY()
+        for (dot in -1..1) canvas.drawCircle(cx + dot * 5.2f * density, cy, 1.8f * density, paint)
+      }
+    }
+    active?.drawFallback(canvas)
   }
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
