@@ -633,7 +633,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                "vivo iQOO Pad 2",
+                                "CVE-2026-98260",
                                 color = ink,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
@@ -842,14 +842,18 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(92.dp * (1f - titleCollapseProgress))
-                            .graphicsLayer {
+                            // Keep this title slot fixed so the two glass controls never
+                            // shift vertically when the page is scrolled.
+                            .height(92.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Column(
+                            modifier = Modifier.graphicsLayer {
                                 alpha = 1f - titleCollapseProgress
                                 translationY = -10.dp.toPx() * titleCollapseProgress
                             },
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Text(
                                 "GsRoot",
                                 color = ink,
@@ -897,7 +901,7 @@ class MainActivity : ComponentActivity() {
                             contentAlignment = Alignment.CenterStart
                         ) {
                             Text(
-                                displayDeviceName.ifBlank { Build.MODEL },
+                                "vivo iQOO Pad 2",
                                 modifier = Modifier.padding(horizontal = 18.dp),
                                 color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
                                 style = MaterialTheme.typography.titleSmall,
