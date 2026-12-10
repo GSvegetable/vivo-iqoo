@@ -42,7 +42,7 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="shizuku-status",title="Shizuku 连接",subtitle=shizukuStatus,icon="share")
    )
    device.configure(dark,"device",deviceName,true,{_,index->if(index==0) onDeviceNameRequest()},{ open -> onDeviceOpenChange(open) })
-   menu.configure(dark,"menu","",true,{_,index->if(index==0) onToggleTheme() else onSelect(index-1)},onOpenChange)
+   menu.configure(dark,"menu","",true,{_,index->if(index==0) { onOpenChange(false); onToggleTheme() } else onSelect(index-1)},onOpenChange)
    if(open!=latestOpen){latestOpen=open;menu.setMenuOpen(open)}
    if(deviceOpen!=latestDeviceOpen){latestDeviceOpen=deviceOpen;device.setMenuOpen(deviceOpen)}
  }
