@@ -266,10 +266,14 @@ class MainActivity : ComponentActivity() {
         }
         var showShizukuPage by remember { mutableStateOf(false) }
         val connected = status.contains("服务在线") || status.contains("已连接")
-        val displayDeviceName = listOf(Build.MANUFACTURER, Build.MODEL)
-            .filter { it.isNotBlank() }
-            .joinToString(" ")
-            .ifBlank { Build.DEVICE }
+        val deviceIdentifiers = listOf(Build.MODEL, Build.DEVICE, Build.PRODUCT)
+        val displayDeviceName = if (deviceIdentifiers.any {
+                it.contains("iPA2453", true) || it.contains("DPD2345", true) || it.contains("iQOO Pad2", true)
+            }) {
+            "vivo iQOO Pad 2"
+        } else {
+            listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.joinToString(" ").ifBlank { Build.DEVICE }
+        }
         val pageBackground by animateColorAsState(
             if (darkTheme) Color(0xFF101014) else Color(0xFFF2F2F7),
             animationSpec = tween(620), label = "page-background"
@@ -664,7 +668,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Button(
                                 onClick = onStartRoot,
-                                enabled = connected && !rootBusy,
+                                enabled = connected && adbPort != null && !rootBusy,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -676,6 +680,7 @@ class MainActivity : ComponentActivity() {
                                     when {
                                         rootBusy -> "正在执行…"
                                         !connected -> "请先连接 Shizuku"
+                                        adbPort == null -> "请先完成无线调试连接"
                                         else -> "开始获取 Root"
                                     },
                                     color = Color.White
