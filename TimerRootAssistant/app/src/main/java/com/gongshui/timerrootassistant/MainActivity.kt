@@ -941,7 +941,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (!showShizukuPage && themeAnchorBounds != Rect.Zero && deviceAnchorBounds != Rect.Zero &&
+            if (!showShizukuPage && !showSettingsPage && themeAnchorBounds != Rect.Zero && deviceAnchorBounds != Rect.Zero &&
                 menuAnchorBounds != Rect.Zero && Build.VERSION.SDK_INT >= 33) {
                 AndroidView(
                     modifier=Modifier.fillMaxSize().zIndex(20f),
@@ -981,13 +981,14 @@ class MainActivity : ComponentActivity() {
                                     1 -> onDiagnostics()
                                     2 -> onRootCheck()
                                     3 -> onShare()
+                                    4 -> showSettingsPage = true
                                 }
                             }
                         )
                     }
                 )
             }
-            if (!showShizukuPage && menuExpanded && Build.VERSION.SDK_INT < 33) {
+            if (!showShizukuPage && !showSettingsPage && menuExpanded && Build.VERSION.SDK_INT < 33) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -1002,6 +1003,7 @@ class MainActivity : ComponentActivity() {
                         DropdownMenuItem(text = { Text("检测设备信息") }, onClick = { menuExpanded = false; onDiagnostics() })
                         DropdownMenuItem(text = { Text("检查 Root 通道") }, onClick = { menuExpanded = false; onRootCheck() })
                         DropdownMenuItem(text = { Text("分享诊断报告") }, onClick = { menuExpanded = false; onShare() })
+                        DropdownMenuItem(text = { Text("设置") }, onClick = { menuExpanded = false; showSettingsPage = true })
                     }
                 }
             }
