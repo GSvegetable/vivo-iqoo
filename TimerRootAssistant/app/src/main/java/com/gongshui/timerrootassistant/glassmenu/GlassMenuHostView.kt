@@ -22,9 +22,9 @@ internal class GlassMenuHostView(context:Context):FrameLayout(context) {
      GlassMenuItemRecord(id="root",title="检查 Root 通道",icon="check"),
      GlassMenuItemRecord(id="report",title="分享诊断报告",icon="share")
    )
-   addView(theme,LayoutParams(dp(46),dp(46)))
-   addView(device,LayoutParams(dp(120),dp(46)))
-   addView(menu,LayoutParams(dp(46),dp(46)))
+   addView(theme,LayoutParams(dp(48),dp(48)))
+   addView(device,LayoutParams(dp(120),dp(48)))
+   addView(menu,LayoutParams(dp(48),dp(48)))
  }
  fun configure(themeBounds:RectF,deviceBounds:RectF,menuBounds:RectF,deviceName:String,kernelVersion:String,androidVersion:String,rootStatus:String,shizukuStatus:String,open:Boolean,deviceOpen:Boolean,dark:Boolean, onDeviceSelect:(Int)->Unit,
    onToggleTheme:()->Unit,onOpenChange:(Boolean)->Unit,onDeviceOpenChange:(Boolean)->Unit,onSelect:(Int)->Unit) {
