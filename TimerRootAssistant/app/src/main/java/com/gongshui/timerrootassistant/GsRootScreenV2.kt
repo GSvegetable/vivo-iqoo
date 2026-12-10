@@ -26,6 +26,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.selection.SelectionContainer
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.OpticalSizeValue
+import dev.chrisbanes.haze.glass.hazeGlass
 
 @Composable
 internal fun GsRootScreenV2(
@@ -59,8 +67,23 @@ internal fun GsRootScreenV2(
     val green = Color(0xFF30B56B)
     val amber = Color(0xFFE6A23C)
     val scroll = rememberScrollState()
+    val hazeState = rememberHazeState()
+    val glassStyle = remember {
+        GlassStyle.clear.then {
+            shape(CircleShape)
+            optics(GlassOptics.clear.copy(
+                blurRadius = OpticalSizeValue.Fixed(2.dp),
+                refractionStrength = .92f,
+                refractionDisplacement = 13.dp
+            ))
+            specularIntensity(.32f)
+            edgeOutline(Color.Transparent, 0.dp)
+            rimHighlight(.38f, .7.dp, .24f)
+            chromaticAberrationStrength(.025f)
+        }
+    }
 
-    Box(Modifier.fillMaxSize().background(bg)) {
+    Box(Modifier.fillMaxSize().background(bg).hazeSource(hazeState)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(22.dp)
@@ -76,9 +99,31 @@ internal fun GsRootScreenV2(
                     Text(if (showShizukuPage) "连接与授权" else "设备管理中心", color = muted, fontSize = 12.sp, letterSpacing = .25.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircleAction(label = if (darkTheme) "日" else "月", tint = ink, surface = panelAlt, onClick = onToggleTheme)
+                    CircleAction(
+                        label = if (darkTheme) "☼" else "☾",
+                        tint = ink,
+                        surface = panelAlt,
+                        modifier = Modifier.hazeGlass(input = HazeInput.Sources(hazeState), style = glassStyle, performanceMode = HazePerformanceMode.Quality),
+                        onClick = onToggleTheme
+                    )
+                    Box(
+                        Modifier.height(42.dp).widthIn(min = 78.dp, max = 126.dp)
+                            .clip(CircleShape)
+                            .hazeGlass(input = HazeInput.Sources(hazeState), style = glassStyle, performanceMode = HazePerformanceMode.Quality)
+                            .clickable(onClick = onDiagnostics)
+                            .padding(horizontal = 13.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(Build.MODEL, color = ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     Box {
-                        CircleAction(label = "···", tint = ink, surface = panelAlt, onClick = { menuExpanded = true })
+                        CircleAction(
+                            label = "···",
+                            tint = ink,
+                            surface = panelAlt,
+                            modifier = Modifier.hazeGlass(input = HazeInput.Sources(hazeState), style = glassStyle, performanceMode = HazePerformanceMode.Quality),
+                            onClick = { menuExpanded = true }
+                        )
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             DropdownMenuItem(text = { Text("无线调试与 Shizuku") }, onClick = { menuExpanded = false; showShizukuPage = true })
                             DropdownMenuItem(text = { Text("设备信息检测") }, onClick = { menuExpanded = false; onDiagnostics() })
