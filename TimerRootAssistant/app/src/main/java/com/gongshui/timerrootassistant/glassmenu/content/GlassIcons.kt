@@ -10,6 +10,25 @@ internal object GlassIcons {
 
   private fun build(name: String): Path? = when (name) {
     "check" -> Path().apply { moveTo(4.5f, 12.8f); lineTo(9.8f, 18.5f); lineTo(19.5f, 5.5f) }
+    "sun" -> Path().apply {
+      addCircle(12f, 12f, 4.2f, Path.Direction.CW)
+      moveTo(12f, 1.8f); lineTo(12f, 4f)
+      moveTo(12f, 20f); lineTo(12f, 22.2f)
+      moveTo(1.8f, 12f); lineTo(4f, 12f)
+      moveTo(20f, 12f); lineTo(22.2f, 12f)
+      moveTo(4.8f, 4.8f); lineTo(6.4f, 6.4f)
+      moveTo(17.6f, 17.6f); lineTo(19.2f, 19.2f)
+      moveTo(19.2f, 4.8f); lineTo(17.6f, 6.4f)
+      moveTo(6.4f, 17.6f); lineTo(4.8f, 19.2f)
+    }
+    "moon" -> Path().apply {
+      moveTo(18.8f, 15.2f)
+      cubicTo(15.4f, 16.5f, 11.4f, 15.2f, 9.8f, 11.8f)
+      cubicTo(8.2f, 8.4f, 9.6f, 4.5f, 12.8f, 2.6f)
+      cubicTo(7.2f, 2.1f, 2.8f, 6.4f, 2.8f, 12f)
+      cubicTo(2.8f, 18.1f, 7.9f, 22f, 13.2f, 21.2f)
+      cubicTo(16.1f, 20.7f, 18.2f, 18.4f, 18.8f, 15.2f)
+    }
     "grid" -> Path().apply {
       for (x in listOf(3.5f, 13.5f)) for (y in listOf(3.5f, 13.5f)) {
         addRoundRect(RectF(x, y, x + 7f, y + 7f), 1.8f, 1.8f, Path.Direction.CW)
