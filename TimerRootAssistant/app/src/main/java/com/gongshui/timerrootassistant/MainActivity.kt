@@ -65,6 +65,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -383,20 +384,19 @@ class MainActivity : ComponentActivity() {
                         .fillMaxWidth()
                         .height(cutoutTopInset + 208.dp)
                         .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
-                        .clip(
-                            GenericShape { size, _ ->
-                                // A more pronounced arc: the center sits 50dp below both raised ends.
-                                val rise = with(density) { 100.dp.toPx() }
-                                Path().apply {
-                                    moveTo(0f, 0f)
-                                    lineTo(size.width, 0f)
-                                    lineTo(size.width, size.height - rise)
-                                    quadraticTo(size.width / 2f, size.height, 0f, size.height - rise)
-                                    close()
-                                }
+                        // Paint the header path directly; avoid clipping a child background,
+                        // which caused the blue surface to disappear on some Compose renders.
+                        .drawBehind {
+                            val rise = 100.dp.toPx()
+                            val arc = Path().apply {
+                                moveTo(0f, 0f)
+                                lineTo(size.width, 0f)
+                                lineTo(size.width, size.height - rise)
+                                quadraticTo(size.width / 2f, size.height, 0f, size.height - rise)
+                                close()
                             }
-                        )
-                        .background(headerSurface)
+                            drawPath(arc, headerSurface)
+                        }
                 )
             AnimatedContent(
                 targetState = when {
