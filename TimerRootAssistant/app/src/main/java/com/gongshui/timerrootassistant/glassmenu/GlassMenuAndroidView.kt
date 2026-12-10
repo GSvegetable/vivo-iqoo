@@ -145,6 +145,9 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  fun configure(dark:Boolean,kind:String,label:String,isMenu:Boolean,select:(GlassMenuItemRecord,Int)->Unit,openChange:(Boolean)->Unit,tap:(()->Unit)?=null) {
    val previousThemeDark=lastThemeDark
    colorScheme=if(dark) "dark" else "light"; contentKind=kind; contentLabel=label
+   importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
+   isFocusable=true
+   updateAccessibilityLabel()
    if(kind=="theme") {
      val target=if(dark) 1f else 0f
      if(previousThemeDark==null) themeMorphProgress=target
@@ -252,12 +255,20 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
    node.endRecording()
    return node
  }
+ private fun updateAccessibilityLabel() {
+   contentDescription=when(contentKind) {
+     "theme" -> if(isDark()) "切换到浅色模式" else "切换到深色模式"
+     "device" -> "查看设备信息：$contentLabel"
+     "menu" -> if(menuExpanded) "关闭主菜单" else "打开主菜单"
+     else -> contentLabel
+   }
+ }
  fun open() {
    if(items.isEmpty()||width==0||height==0) return
-   menuExpanded=true; overlay?.open(this,null); invalidate()
+   menuExpanded=true; updateAccessibilityLabel(); overlay?.open(this,null); invalidate()
  }
- fun close() { overlay?.takeIf { it.menuSession?.anchor===this }?.requestClose(); menuExpanded=false }
+ fun close() { overlay?.takeIf { it.menuSession?.anchor===this }?.requestClose(); menuExpanded=false; updateAccessibilityLabel(); invalidate() }
  internal fun notifySelect(item:GlassMenuItemRecord,index:Int){onSelect?.invoke(item,index)}
- internal fun notifyOpenChange(open:Boolean){menuExpanded=open;onOpenChange?.invoke(open)}
- internal fun onSessionFinished(){menuExpanded=false;invalidate()}
+ internal fun notifyOpenChange(open:Boolean){menuExpanded=open;updateAccessibilityLabel();onOpenChange?.invoke(open)}
+ internal fun onSessionFinished(){menuExpanded=false;updateAccessibilityLabel();invalidate()}
 }
