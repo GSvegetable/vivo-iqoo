@@ -585,19 +585,11 @@ class MainActivity : ComponentActivity() {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                "vivo iQOO Pad 2",
-                                color = ink,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                "Android " + Build.VERSION.RELEASE + " · " + Build.MODEL,
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        Text(
+                            "Android " + Build.VERSION.RELEASE + " · " + Build.MODEL,
+                            color = secondaryText,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                         Surface(
                             color = if (connected) Color(0xFFE4F7EA) else Color(0xFFE8E8ED),
                             shape = CircleShape
