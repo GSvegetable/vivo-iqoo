@@ -61,6 +61,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -857,6 +861,10 @@ class MainActivity : ComponentActivity() {
                     ) {
                     Box(
                         modifier = Modifier.size(48.dp)
+                            .semantics {
+                                contentDescription = if (darkTheme) "切换到浅色模式" else "切换到深色模式"
+                                role = Role.Button
+                            }
                             .onGloballyPositioned { coordinates ->
                                 val p = coordinates.positionInRoot()
                                 themeAnchorBounds = Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
@@ -925,7 +933,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     Box(
-                        modifier=Modifier.size(46.dp)
+                        modifier=Modifier.size(48.dp)
+                            .semantics {
+                                contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
+                                role = Role.Button
+                            }
                             .onGloballyPositioned { coordinates ->
                                 val p=coordinates.positionInRoot()
                                 menuAnchorBounds=Rect(p.x,p.y,p.x+coordinates.size.width,p.y+coordinates.size.height)
