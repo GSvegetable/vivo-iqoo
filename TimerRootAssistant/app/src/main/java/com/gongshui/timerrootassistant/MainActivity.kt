@@ -22,6 +22,7 @@ import com.gongshui.timerrootassistant.adb.AdbPairingClient
 import com.gongshui.timerrootassistant.adb.AdbServerStarter
 import com.gongshui.timerrootassistant.adb.PreferenceAdbKeyStore
 import com.gongshui.timerrootassistant.root.RootController
+import com.gongshui.timerrootassistant.root.RootPayload
 import com.gongshui.timerrootassistant.root.RootTerminalScreen
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -56,6 +57,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -222,10 +224,6 @@ class MainActivity : ComponentActivity() {
         var deviceExpanded by remember { mutableStateOf(false) }
         val homeScrollState = rememberScrollState()
         val density = LocalDensity.current
-        val titleCollapseRangePx = with(density) { 88.dp.toPx() }
-        val titleCollapseProgress by remember {
-            derivedStateOf { (homeScrollState.value / titleCollapseRangePx).coerceIn(0f, 1f) }
-        }
         val cutoutTopInset = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
         var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
         var deviceAnchorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -462,9 +460,42 @@ class MainActivity : ComponentActivity() {
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Reserve the taller pinned brand header and its two glass controls.
-                    Spacer(Modifier.height(cutoutTopInset + 174.dp))
+                    // Brand header scrolls with the page. Its diagonal lower edge moves away
+                    // with the content, naturally carrying the app name off-screen.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(cutoutTopInset + 174.dp)
+                            .drawBehind {
+                                val diagonal = Path().apply {
+                                    moveTo(0f, 0f)
+                                    lineTo(size.width, 0f)
+                                    lineTo(size.width, size.height - 38.dp.toPx())
+                                    lineTo(0f, size.height)
+                                    close()
+                                }
+                                drawPath(diagonal, Color(0xFF171C24))
+                            }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(top = cutoutTopInset + 34.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                "GsRoot",
+                                color = Color(0xFFF4F6FA),
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "版本 " + (packageManager.getPackageInfo(packageName, 0).versionName ?: "未知"),
+                                color = Color(0xFFB8C0CC),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
 
+                    // Glass controls sit in the light section, immediately below the diagonal.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -499,60 +530,6 @@ class MainActivity : ComponentActivity() {
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = ink),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                    ) {
-                        Column(
-                            Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("ROOT 利用链", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Surface(color = Color(0xFF343438), shape = CircleShape) {
-                                    Text(
-                                        "V19.1",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        color = Color(0xFFD7D7DC),
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
-                            Text(
-                                "仅适配 iQOO Pad 2（iPA2453 / DPD2345）及已核验的目标内核。",
-                                color = Color(0xFFE0E0E5),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                "内存态临时 Root · 重启后失效",
-                                color = Color(0xFFB9BBC4),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            if (rootTitle.isNotBlank()) {
-                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Text(rootDetail, color = Color(0xFFB9BBC4), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Button(
-                                onClick = onStartRoot,
-                                enabled = !rootBusy,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = primaryBlue,
-                                    disabledContainerColor = Color(0xFF6EA9EA)
-                                )
-                            ) {
-                                Text(if (rootBusy) "正在执行…" else "开始获取 Root", color = Color.White)
-                            }
-                        }
-                    }
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = cardSurface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -573,6 +550,67 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp)
                             ) { Text("管理无线调试与 Shizuku") }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = ink),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("ROOT 利用链", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Surface(color = Color(0xFF343438), shape = CircleShape) {
+                                    Text(
+                                        "目标内核",
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        color = Color(0xFFD7D7DC),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                            Text(
+                                "CVE 编号：仓库资料未提供经核实的编号。\n目标内核：" + RootPayload.TARGET_KERNEL,
+                                color = Color(0xFFE0E0E5),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                "内存态临时 Root · 重启后失效",
+                                color = Color(0xFFB9BBC4),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (rootTitle.isNotBlank()) {
+                                Text(rootTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text(rootDetail, color = Color(0xFFB9BBC4), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Button(
+                                onClick = onStartRoot,
+                                enabled = connected && !rootBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = primaryBlue,
+                                    disabledContainerColor = Color(0xFF6EA9EA)
+                                )
+                            ) {
+                                Text(
+                                    when {
+                                        rootBusy -> "正在执行…"
+                                        !connected -> "请先连接 Shizuku"
+                                        else -> "开始获取 Root"
+                                    },
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
 
@@ -638,7 +676,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Text(
-                        "GsRoot 0.5.5-dev1 · Shizuku 身份以实际检测结果为准",
+                        "GsRoot " + (packageManager.getPackageInfo(packageName, 0).versionName ?: "未知版本") + " · Shizuku 身份以实际检测结果为准",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 18.dp),
@@ -658,7 +696,10 @@ class MainActivity : ComponentActivity() {
                         .height(cutoutTopInset + 174.dp)
                         .background(Color(0xFF171C24))
                 )
-                val displayDeviceName = this@MainActivity.deviceName.orEmpty()
+                val displayDeviceName = listOf(Build.MANUFACTURER, Build.MODEL)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" ")
+                    .ifBlank { Build.DEVICE }
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -687,7 +728,7 @@ class MainActivity : ComponentActivity() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 12.dp),
+                            .padding(top = 0.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -699,7 +740,7 @@ class MainActivity : ComponentActivity() {
                             Row(
                                 modifier = Modifier
                                     .wrapContentWidth()
-                                    .widthIn(min = 120.dp, max = 210.dp)
+                                    .widthIn(min = 210.dp, max = 280.dp)
                                     .height(46.dp)
                                     .onGloballyPositioned { coordinates ->
                                         val p = coordinates.positionInRoot()
@@ -715,8 +756,8 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 Text(
                                     displayDeviceName,
-                                    modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = if (Build.VERSION.SDK_INT < 33) Color(0xFFF4F6FA) else Color.Transparent,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = if (Build.VERSION.SDK_INT < 33) ink else Color.Transparent,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
@@ -806,7 +847,7 @@ class MainActivity : ComponentActivity() {
                         glassMenu.configure(
                             RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
-                            deviceName=deviceName ?: "",
+                            deviceName=displayDeviceName,
                             kernelVersion=readProperty("os.version"),
                             androidVersion="Android " + (Build.VERSION.RELEASE ?: "未知") + " (API " + Build.VERSION.SDK_INT + ")",
                             rootStatus=if(rootController.rootReady) "已连接" else "未连接",
