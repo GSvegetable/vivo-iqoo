@@ -720,10 +720,10 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
+                                .semantics {
                                     contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
                                     role = Role.Button
-                                } else Modifier)
+                                }
                                 .onGloballyPositioned { coordinates ->
                                     val p = coordinates.positionInRoot()
                                     menuAnchorBounds = Rect(
@@ -736,19 +736,15 @@ class MainActivity : ComponentActivity() {
                                         p.y + coordinates.size.height / 2f
                                     )
                                 }
-                                .then(
-                                    if (Build.VERSION.SDK_INT < 33) Modifier
-                                        .hazeGlass(
-                                            input = HazeInput.Sources(hazeState),
-                                            style = circleGlassStyle,
-                                            performanceMode = HazePerformanceMode.Quality
-                                        )
-                                        .clickable { menuExpanded = !menuExpanded }
-                                    else Modifier
-                                ),
+                                .hazeGlass(
+                                    input = HazeInput.Sources(hazeState),
+                                    style = circleGlassStyle,
+                                    performanceMode = HazePerformanceMode.Quality
+                                )
+                                .clickable { menuExpanded = !menuExpanded },
                             contentAlignment = Alignment.Center
                         ) {
-                            if (Build.VERSION.SDK_INT < 33) Canvas(Modifier.size(21.dp)) {
+                            Canvas(Modifier.size(21.dp)) {
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val stroke = 1.8.dp.toPx()
                                 for (line in -1..1) {
@@ -826,8 +822,8 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = primaryBlue,
-                                    disabledContainerColor = Color(0xFF6EA9EA)
+                                    containerColor = Color(0xE6101722),
+                                    disabledContainerColor = Color(0xD9101722)
                                 )
                             ) {
                                 Text(if (rootBusy) "正在执行…" else "开始获取 Root", color = Color.White)
