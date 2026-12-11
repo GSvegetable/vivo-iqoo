@@ -1,6 +1,11 @@
 package com.gongshui.timerrootassistant
 
 import androidx.activity.ComponentActivity
+import io.github.robinpcrd.cupertino.CupertinoAlertDialog
+import io.github.robinpcrd.cupertino.ExperimentalCupertinoApi
+import io.github.robinpcrd.cupertino.cancel
+import io.github.robinpcrd.cupertino.default
+import io.github.robinpcrd.cupertino.theme.CupertinoTheme
 import android.app.AlertDialog
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
@@ -106,7 +111,12 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.hypot
 
+private data class CupertinoDialogRequest(
+    val title: String, val message: String, val cancelLabel: String?,
+    val confirmLabel: String, val onConfirm: () -> Unit,
+)
 class MainActivity : ComponentActivity() {
+    private var cupertinoDialog by mutableStateOf<CupertinoDialogRequest?>(null)
     private var reportText by mutableStateOf("尚未检测。")
     private var crashLogsCollecting by mutableStateOf(false)
     private var shizukuStatus by mutableStateOf("Shizuku：尚未检测")
@@ -215,6 +225,25 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+                }
+                cupertinoDialog?.let { request ->
+                    @OptIn(ExperimentalCupertinoApi::class)
+                    CupertinoTheme {
+                        CupertinoAlertDialog(
+                            onDismissRequest = { cupertinoDialog = null },
+                            title = { Text(request.title) },
+                            message = { Text(request.message) },
+                            buttons = {
+                                request.cancelLabel?.let { label ->
+                                    cancel(onClick = { cupertinoDialog = null }, title = { Text(label) })
+                                }
+                                default(
+                                    onClick = { cupertinoDialog = null; request.onConfirm() },
+                                    title = { Text(request.confirmLabel) },
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -1402,12 +1431,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun showCupertinoDialog(
+        title: String, message: String, cancelLabel: String? = null,
+        confirmLabel: String = "知道了", onConfirm: () -> Unit = {},
+    ) {
+        cupertinoDialog = CupertinoDialogRequest(title, message, cancelLabel, confirmLabel, onConfirm)
+    }
+
     private fun showMessage(title: String, message: String) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("知道了", null)
-            .show()
+        showCupertinoDialog(title, message)
     }
 
     private fun runDiagnostics() {
@@ -1610,21 +1642,20 @@ class MainActivity : ComponentActivity() {
             )
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle("确认执行 Root 利用链")
-            .setMessage(
-                "· 适用目标：iQOO Pad 2（iPA2453）。\n" +
-                    "· 以 ADB Shell（uid 2000）执行，无线调试需保持连接。\n" +
-                    "· 将 SELinux 切至 permissive，停用 vivo 反 root 探针；重启后恢复。\n" +
-                    "· 成功为内存态临时 Root，不含完整 capability、KernelSU 集成与重启持久化。\n" +
-                    "· 失败可能残留失效节点或内核临时状态，需重启后继续；勿连续执行。"
-            )
-            .setNegativeButton("取消", null)
-            .setPositiveButton("开始执行") { _, _ ->
+        showCupertinoDialog(
+            title = "确认执行 Root 利用链",
+            message = "· 适用目标：iQOO Pad 2（iPA2453）。\\n" +
+                "· 以 ADB Shell（uid 2000）执行，无线调试需保持连接。\\n" +
+                "· 将 SELinux 切至 permissive，停用 vivo 反 root 探针；重启后恢复。\\n" +
+                "· 成功为内存态临时 Root，不含完整 capability、KernelSU 集成与重启持久化。\\n" +
+                "· 失败可能残留失效节点或内核临时状态，需重启后继续；勿连续执行。",
+            cancelLabel = "取消",
+            confirmLabel = "开始执行",
+            onConfirm = {
                 showRootTerminal = true
                 rootController.start(port)
-            }
-            .show()
+            },
+        )
     }
     private fun resolveDisplayDeviceName(): String? {
         // OEMs and newer Android releases may restrict individual Settings keys.
