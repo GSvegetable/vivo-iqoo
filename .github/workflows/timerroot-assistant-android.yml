@@ -126,7 +126,7 @@ jobs:
         working-directory: TimerRootAssistant
         # Run both task sets in one Gradle invocation: avoids starting a second JVM
         # and configuring the full multi-project Shizuku build twice.
-        run: gradle --no-daemon --parallel --build-cache :adbpairing:externalNativeBuildDebug :app:assembleDebug
+        run: gradle --no-daemon --parallel --build-cache clean :adbpairing:externalNativeBuildDebug :app:assembleDebug
 
       - name: Verify APK payloads and application identity
         shell: bash
