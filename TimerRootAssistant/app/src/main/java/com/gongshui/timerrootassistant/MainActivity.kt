@@ -791,27 +791,25 @@ class MainActivity : ComponentActivity() {
                                 )
                         )
                         Canvas(Modifier.matchParentSize()) {
+                            // One continuous translucent glass tint across the entire card.
+                            // No opaque/dark left segment: backdrop refraction remains visible edge to edge.
                             drawRect(
-                                brush = Brush.horizontalGradient(
+                                brush = Brush.linearGradient(
                                     colorStops = arrayOf(
-                                        0.0f to Color.Black,
-                                        0.24f to Color.Black,
-                                        0.30f to Color.Black.copy(alpha = 0.78f),
-                                        0.36f to Color(0xFFB9D9FF).copy(alpha = 0.13f),
-                                        0.72f to Color(0xFFB9D9FF).copy(alpha = 0.09f),
-                                        1.0f to Color.White.copy(alpha = 0.12f)
+                                        0.0f to Color(0xFFB9D9FF).copy(alpha = 0.10f),
+                                        0.48f to Color.White.copy(alpha = 0.075f),
+                                        1.0f to Color(0xFFB9D9FF).copy(alpha = 0.12f)
                                     ),
-                                    startX = 0f,
-                                    endX = size.width
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, size.height)
                                 )
                             )
-                            // A restrained specular line keeps the glass edge visible without whitening the black third.
+                            // A subtle continuous specular highlight along the upper edge.
                             drawLine(
                                 brush = Brush.horizontalGradient(
-                                    0f to Color.Transparent,
-                                    0.24f to Color.White.copy(alpha = 0.04f),
-                                    0.36f to Color.White.copy(alpha = 0.16f),
-                                    1f to Color.White.copy(alpha = 0.26f)
+                                    0f to Color.White.copy(alpha = 0.12f),
+                                    0.5f to Color.White.copy(alpha = 0.22f),
+                                    1f to Color.White.copy(alpha = 0.16f)
                                 ),
                                 start = Offset(24.dp.toPx(), 1.dp.toPx()),
                                 end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
