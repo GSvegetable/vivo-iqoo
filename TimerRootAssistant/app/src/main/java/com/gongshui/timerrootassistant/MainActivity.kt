@@ -370,14 +370,14 @@ class MainActivity : ComponentActivity() {
                 shape(RoundedCornerShape(24.dp))
                 optics(
                     GlassOptics.clear.copy(
-                        blurRadius = OpticalSizeValue.Fixed(9.dp),
-                        refractionStrength = 1.0f,
-                        refractionDisplacement = 28.dp
+                        blurRadius = OpticalSizeValue.Fixed(12.dp),
+                        refractionStrength = 1.28f,
+                        refractionDisplacement = 42.dp
                     )
                 )
-                specularIntensity(0.48f)
+                specularIntensity(0.56f)
                 edgeOutline(Color.Transparent, 0.dp)
-                rimHighlight(0.62f, 1.1.dp, 0.38f)
+                rimHighlight(0.72f, 1.25.dp, 0.42f)
                 chromaticAberrationStrength(0.035f)
                 chromaMultiplier(1.04f)
             }
@@ -677,55 +677,23 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer {
-                                // Scroll with the page, then become sticky below the status/cutout area.
+                                // One three-dot glass control docks close to the top edge.
                                 val baseOffset = rootCardHeightPx / 2f + with(density) { 32.dp.toPx() }
                                 val baseTop = with(density) { (cutoutTopInset + 144.dp).toPx() }
-                                val stickyTop = with(density) { (cutoutTopInset + 56.dp).toPx() }
+                                val stickyTop = with(density) { (cutoutTopInset + 40.dp).toPx() }
                                 translationY = maxOf(
                                     baseOffset,
                                     homeScrollState.value.toFloat() + stickyTop - baseTop
                                 )
                             }
                             .padding(top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Device identity is the first of the two retained glass controls.
+                        // Keep only the three-dot menu trigger.
                         Box(
                             modifier = Modifier
-                                .widthIn(min = 156.dp, max = 236.dp)
-                                .height(48.dp)
-                                .onGloballyPositioned { coordinates ->
-                                    val p = coordinates.positionInRoot()
-                                    deviceAnchorBounds = Rect(
-                                        p.x, p.y,
-                                        p.x + coordinates.size.width,
-                                        p.y + coordinates.size.height
-                                    )
-                                }
-                                .then(
-                                    if (Build.VERSION.SDK_INT < 33) Modifier.hazeGlass(
-                                        input = HazeInput.Sources(hazeState),
-                                        style = menuGlassStyle,
-                                        performanceMode = HazePerformanceMode.Quality
-                                    ) else Modifier
-                                ),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Text(
-                                deviceDisplayName,
-                                modifier = Modifier.padding(horizontal = 18.dp),
-                                color = if (Build.VERSION.SDK_INT < 33) Color(0xFFF4F7FF) else Color.Transparent,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
+                                .size(44.dp)
                                 .then(if (Build.VERSION.SDK_INT < 33) Modifier.semantics {
                                     contentDescription = if (menuExpanded) "关闭主菜单" else "打开主菜单"
                                     role = Role.Button
@@ -1054,7 +1022,7 @@ class MainActivity : ComponentActivity() {
                     factory={ context -> com.gongshui.timerrootassistant.glassmenu.GlassMenuHostView(context) },
                     update={ glassMenu ->
                         glassMenu.configure(
-                            RectF(deviceAnchorBounds.left,deviceAnchorBounds.top,deviceAnchorBounds.right,deviceAnchorBounds.bottom),
+                            RectF(),
                             RectF(menuAnchorBounds.left,menuAnchorBounds.top,menuAnchorBounds.right,menuAnchorBounds.bottom),
                             deviceName=displayDeviceName,
                             kernelVersion=readProperty("os.version"),
