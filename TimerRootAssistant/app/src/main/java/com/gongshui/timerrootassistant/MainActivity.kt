@@ -387,9 +387,6 @@ class MainActivity : ComponentActivity() {
             Modifier
                 .fillMaxSize()
                 .background(pageBackground)
-                // Capture the actual page content behind the glass panels.
-                // An empty sibling source produces no backdrop for Haze to refract.
-                .hazeSource(hazeState)
         ) {
                 // A broad, restrained arc: reduce the center dip so the divider feels flatter.
                 val headerSurface = Color(0xFF071B36)
@@ -398,6 +395,8 @@ class MainActivity : ComponentActivity() {
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(cutoutTopInset + 240.dp)
+                        // This is the actual backdrop visible behind the floating ROOT card.
+                        .hazeSource(hazeState)
                         .graphicsLayer { translationY = -homeScrollState.value.toFloat() }
                         // Paint the header path directly; avoid clipping a child background,
                         // which caused the blue surface to disappear on some Compose renders.
@@ -773,7 +772,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val rootCardBoundaryOffset = with(density) {
-                        -(rootCardHeightPx / 2f + 72.dp.toPx())
+                        -(rootCardHeightPx / 2f + 56.dp.toPx())
                     }
                     Box(
                         modifier = Modifier
@@ -786,7 +785,7 @@ class MainActivity : ComponentActivity() {
                             Modifier
                                 .matchParentSize()
                                 .hazeGlass(
-                                    input = HazeInput.Sources(hazeState),
+                                    input = HazeInput.Backdrop(HazeInput.Sources(hazeState)),
                                     style = rootCardGlassStyle,
                                     performanceMode = HazePerformanceMode.Quality
                                 )
