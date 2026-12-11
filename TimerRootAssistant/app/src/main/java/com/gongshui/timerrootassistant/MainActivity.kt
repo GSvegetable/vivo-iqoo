@@ -370,9 +370,9 @@ class MainActivity : ComponentActivity() {
                 shape(RoundedCornerShape(24.dp))
                 optics(
                     GlassOptics.clear.copy(
-                        blurRadius = OpticalSizeValue.Fixed(5.dp),
-                        refractionStrength = 0.96f,
-                        refractionDisplacement = 22.dp
+                        blurRadius = OpticalSizeValue.Fixed(9.dp),
+                        refractionStrength = 1.0f,
+                        refractionDisplacement = 28.dp
                     )
                 )
                 specularIntensity(0.48f)
@@ -387,14 +387,11 @@ class MainActivity : ComponentActivity() {
             Modifier
                 .fillMaxSize()
                 .background(pageBackground)
+                // Capture the actual page content behind the glass panels.
+                // An empty sibling source produces no backdrop for Haze to refract.
+                .hazeSource(hazeState)
         ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .hazeSource(hazeState)
-            )
-
-                // A broad shallow arc: both ends rise slightly while the center dips to the divider.
+                // A broad, restrained arc: reduce the center dip so the divider feels flatter.
                 val headerSurface = Color(0xFF071B36)
                 Box(
                     Modifier
@@ -405,7 +402,7 @@ class MainActivity : ComponentActivity() {
                         // Paint the header path directly; avoid clipping a child background,
                         // which caused the blue surface to disappear on some Compose renders.
                         .drawBehind {
-                            val rise = 100.dp.toPx()
+                            val rise = 64.dp.toPx()
                             val arc = Path().apply {
                                 moveTo(0f, 0f)
                                 lineTo(size.width, 0f)
@@ -776,7 +773,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val rootCardBoundaryOffset = with(density) {
-                        -(rootCardHeightPx / 2f + 56.dp.toPx())
+                        -(rootCardHeightPx / 2f + 72.dp.toPx())
                     }
                     Box(
                         modifier = Modifier
@@ -800,9 +797,10 @@ class MainActivity : ComponentActivity() {
                                     colorStops = arrayOf(
                                         0.0f to Color.Black,
                                         0.24f to Color.Black,
-                                        0.30f to Color.Black.copy(alpha = 0.72f),
-                                        0.36f to Color.Transparent,
-                                        1.0f to Color.Transparent
+                                        0.30f to Color.Black.copy(alpha = 0.78f),
+                                        0.36f to Color(0xFFB9D9FF).copy(alpha = 0.13f),
+                                        0.72f to Color(0xFFB9D9FF).copy(alpha = 0.09f),
+                                        1.0f to Color.White.copy(alpha = 0.12f)
                                     ),
                                     startX = 0f,
                                     endX = size.width
