@@ -401,7 +401,9 @@ class RootController(private val context: Context) {
         }
     }
 
-    private fun fail(message: String) {
+    private fun fail(message: String) = fail("未完成", message)
+
+    private fun fail(title: String, message: String) {
         appendReport("[结果]")
         appendReport("失败：$message")
         val log = try {
@@ -424,7 +426,7 @@ class RootController(private val context: Context) {
         deployShell = null
         post {
             phase = Phase.FAILED
-            phaseTitle = "未完成"
+            phaseTitle = title
             phaseDetail = message
             busy = false
         }
