@@ -410,6 +410,32 @@ class MainActivity : ComponentActivity() {
                                 close()
                             }
                             drawPath(arc, headerSurface)
+                            // Give the lens real spatial detail to refract instead of a flat navy field.
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color(0xFF4B9BFF).copy(alpha = 0.20f),
+                                        Color(0xFF2874D5).copy(alpha = 0.07f),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(size.width * 0.78f, size.height * 0.34f),
+                                    radius = size.width * 0.62f
+                                ),
+                                radius = size.width * 0.62f,
+                                center = Offset(size.width * 0.78f, size.height * 0.34f)
+                            )
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color(0xFF79B8FF).copy(alpha = 0.12f),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(size.width * 0.12f, size.height * 0.70f),
+                                    radius = size.width * 0.42f
+                                ),
+                                radius = size.width * 0.42f,
+                                center = Offset(size.width * 0.12f, size.height * 0.70f)
+                            )
                         }
                 )
             AnimatedContent(
