@@ -994,7 +994,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (themeSnapshot != null && themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
+            // Capture the bitmap for this composition. The reveal animation may clear
+            // themeSnapshot while a previously scheduled draw pass is still running.
+            // Reading the nullable state again inside the draw lambda can otherwise crash.
+            val snapshotForReveal = themeSnapshot
+            if (snapshotForReveal != null && themeRevealRadius.value > 0f && themeButtonCenter != Offset.Zero) {
                 Canvas(Modifier.fillMaxSize()) {
                     val radius = themeRevealRadius.value
                     val revealPath = Path().apply {
@@ -1009,7 +1013,7 @@ class MainActivity : ComponentActivity() {
                     }
                     clipPath(revealPath, clipOp = ClipOp.Difference) {
                         drawImage(
-                            themeSnapshot!!,
+                            snapshotForReveal,
                             dstSize = IntSize(size.width.toInt(), size.height.toInt())
                         )
                     }
