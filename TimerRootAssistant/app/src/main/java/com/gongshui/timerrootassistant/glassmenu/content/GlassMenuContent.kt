@@ -20,11 +20,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 private object Metrics {
-  const val MinimumWidth = 250f
-  const val ContentInsetY = 10f
+  const val MinimumWidth = 220f
+  const val ContentInsetY = 8f
   const val PlateInsetX = 8f
-  const val RowHeight = 42f
-  const val SubtitleExtra = 16f
+  const val RowHeight = 38f
+  const val SubtitleExtra = 13f
   const val SeparatorBlock = 21f
   const val SeparatorInset = 24f
   const val HeadingHeight = 30f
@@ -36,7 +36,7 @@ private object Metrics {
   const val IconCenterPlain = 40f
   const val TextAfterIconPlain = 64f
   const val TrailingInset = 24f
-  const val TitleSize = 17f
+  const val TitleSize = 16f
   const val SubtitleSize = 13f
   const val IconSize = 21.5f
 }
