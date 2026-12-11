@@ -798,11 +798,11 @@ class MainActivity : ComponentActivity() {
                             drawRect(
                                 brush = Brush.horizontalGradient(
                                     colorStops = arrayOf(
-                                        0.0f to Color.Transparent,
-                                        0.64f to Color.Transparent,
-                                        0.70f to Color.Black.copy(alpha = 0.72f),
-                                        0.76f to Color.Black,
-                                        1.0f to Color.Black
+                                        0.0f to Color.Black,
+                                        0.24f to Color.Black,
+                                        0.30f to Color.Black.copy(alpha = 0.72f),
+                                        0.36f to Color.Transparent,
+                                        1.0f to Color.Transparent
                                     ),
                                     startX = 0f,
                                     endX = size.width
@@ -811,10 +811,10 @@ class MainActivity : ComponentActivity() {
                             // A restrained specular line keeps the glass edge visible without whitening the black third.
                             drawLine(
                                 brush = Brush.horizontalGradient(
-                                    0f to Color.White.copy(alpha = 0.26f),
-                                    0.62f to Color.White.copy(alpha = 0.16f),
-                                    0.76f to Color.White.copy(alpha = 0.04f),
-                                    1f to Color.Transparent
+                                    0f to Color.Transparent,
+                                    0.24f to Color.White.copy(alpha = 0.04f),
+                                    0.36f to Color.White.copy(alpha = 0.16f),
+                                    1f to Color.White.copy(alpha = 0.26f)
                                 ),
                                 start = Offset(24.dp.toPx(), 1.dp.toPx()),
                                 end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
