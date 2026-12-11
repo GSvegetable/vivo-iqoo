@@ -365,6 +365,24 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val rootCardGlassStyle = remember {
+            GlassStyle.clear.then {
+                shape(RoundedCornerShape(24.dp))
+                optics(
+                    GlassOptics.clear.copy(
+                        blurRadius = OpticalSizeValue.Fixed(5.dp),
+                        refractionStrength = 0.96f,
+                        refractionDisplacement = 22.dp
+                    )
+                )
+                specularIntensity(0.48f)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0.62f, 1.1.dp, 0.38f)
+                chromaticAberrationStrength(0.035f)
+                chromaMultiplier(1.04f)
+            }
+        }
+
         Box(
             Modifier
                 .fillMaxSize()
@@ -758,17 +776,51 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val rootCardBoundaryOffset = with(density) {
-                        -(rootCardHeightPx / 2f + 44.dp.toPx())
+                        -(rootCardHeightPx / 2f + 56.dp.toPx())
                     }
-                    Card(
+                    Box(
                         modifier = Modifier
+                            .fillMaxWidth()
                             .graphicsLayer { translationY = rootCardBoundaryOffset }
                             .onGloballyPositioned { rootCardHeightPx = it.size.height.toFloat() }
-                            .fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = if (darkTheme) Color(0xFF20232B) else Color(0xFF1C1C1E)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                            .clip(RoundedCornerShape(24.dp))
                     ) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .hazeGlass(
+                                    input = HazeInput.Sources(hazeState),
+                                    style = rootCardGlassStyle,
+                                    performanceMode = HazePerformanceMode.Quality
+                                )
+                        )
+                        Canvas(Modifier.matchParentSize()) {
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    colorStops = arrayOf(
+                                        0.0f to Color.Transparent,
+                                        0.64f to Color.Transparent,
+                                        0.70f to Color.Black.copy(alpha = 0.72f),
+                                        0.76f to Color.Black,
+                                        1.0f to Color.Black
+                                    ),
+                                    startX = 0f,
+                                    endX = size.width
+                                )
+                            )
+                            // A restrained specular line keeps the glass edge visible without whitening the black third.
+                            drawLine(
+                                brush = Brush.horizontalGradient(
+                                    0f to Color.White.copy(alpha = 0.26f),
+                                    0.62f to Color.White.copy(alpha = 0.16f),
+                                    0.76f to Color.White.copy(alpha = 0.04f),
+                                    1f to Color.Transparent
+                                ),
+                                start = Offset(24.dp.toPx(), 1.dp.toPx()),
+                                end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
                         Column(
                             Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
