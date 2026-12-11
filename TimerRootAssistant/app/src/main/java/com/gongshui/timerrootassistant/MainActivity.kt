@@ -680,7 +680,7 @@ class MainActivity : ComponentActivity() {
                                 // Scroll with the page, then become sticky below the status/cutout area.
                                 val baseOffset = rootCardHeightPx / 2f + with(density) { 32.dp.toPx() }
                                 val baseTop = with(density) { (cutoutTopInset + 144.dp).toPx() }
-                                val stickyTop = with(density) { (cutoutTopInset + 72.dp).toPx() }
+                                val stickyTop = with(density) { (cutoutTopInset + 56.dp).toPx() }
                                 translationY = maxOf(
                                     baseOffset,
                                     homeScrollState.value.toFloat() + stickyTop - baseTop
