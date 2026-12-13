@@ -220,20 +220,17 @@ internal class GlassMenuSession(
     val width = target.width()
     val height = target.height()
     val zoom = frame.contentZoom
+    val morphBlur = anchor.config.morphBlur
     rows.setPivotX(0f)
     rows.setPivotY(0f)
-    // Keep glyphs proportional throughout the morph: independent X/Y scaling
-    // visibly squashes menu typography when a round trigger becomes a tall plate.
-    val uniformScale = min(shown.width() / width, shown.height() / height) * zoom
-    rows.setScaleX(uniformScale)
-    rows.setScaleY(uniformScale)
-    rows.setTranslationX(shown.centerX() - width * uniformScale * .5f)
-    rows.setTranslationY(shown.centerY() - height * uniformScale * .5f)
+    rows.setScaleX(shown.width() / width * zoom)
+    rows.setScaleY(shown.height() / height * zoom)
+    rows.setTranslationX(shown.left + shown.width() * .5f * (1f - zoom))
+    rows.setTranslationY(shown.top + shown.height() * .5f * (1f - zoom))
     rows.setAlpha(frame.rowsOpacity)
-    // Keep menu typography crisp on OEM GPU pipelines. The glass plate and
-    // liquid morph remain animated; blurring the text RenderNode caused sporadic
-    // glyph disappearance on some devices while the animation itself continued.
-    rows.setRenderEffect(null)
+    rows.setRenderEffect(
+      blur(frame.contentBlur * morphBlur / max(min(rows.scaleX, rows.scaleY), MinimumRowsScale))
+    )
 
     val trigger = anchor.recordContent()
     val lobe = state.source
@@ -259,7 +256,6 @@ internal class GlassMenuSession(
       plate.setTranslationY(rows.translationY)
       plate.setAlpha(frame.rowsOpacity)
     }
-    val morphBlur = anchor.config.morphBlur
     renderer.drawForeground(canvas, state, animating, frame.portalBlur * morphBlur) { recording ->
       if (anchor.glass && frame.sourceOpacity > .001f) recording.drawRenderNode(trigger)
       if (frame.rowsOpacity > .001f) {
@@ -337,12 +333,8 @@ internal class GlassMenuSession(
     canvas.drawRoundRect(shown, radius, radius, paint)
     val save = canvas.saveLayerAlpha(shown, (255 * frame.contentProgress).toInt())
     canvas.clipRect(shown)
-    val uniformScale = min(shown.width() / target.width(), shown.height() / target.height())
-    canvas.translate(
-      shown.centerX() - target.width() * uniformScale * .5f,
-      shown.centerY() - target.height() * uniformScale * .5f,
-    )
-    canvas.scale(uniformScale, uniformScale)
+    canvas.translate(shown.left, shown.top)
+    canvas.scale(shown.width() / target.width(), shown.height() / target.height())
     updatePlateRect()
     content.drawPlate(canvas, plateRect, plateAlpha.value, plateRect.centerX(), anchor.config.highlightOpacity, 0f)
     content.draw(canvas, scroll)
