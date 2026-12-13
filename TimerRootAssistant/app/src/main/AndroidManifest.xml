@@ -29,6 +29,10 @@
             android:name="moe.shizuku.client.V3_SUPPORT"
             android:value="true" />
         <provider
+            android:name=".splash.SplashInstaller"
+            android:authorities="${applicationId}.gssplash"
+            android:exported="false" />
+        <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
             android:multiprocess="false"
