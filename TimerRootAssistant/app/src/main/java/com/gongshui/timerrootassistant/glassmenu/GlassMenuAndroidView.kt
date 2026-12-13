@@ -184,7 +184,7 @@ internal class GlassMenuAndroidView(context:Context):View(context) {
  internal fun applyLight(state:GlassSurfaceState,origin:RectF,opacity:Float) {
    val glow=jelly.glowValue*opacity*triggerConfig.shine
    state.pressX=origin.left+jelly.lightPositionX; state.pressY=origin.top+jelly.lightPositionY
-   state.pressRadius=38f*density; state.poolGain=.055f*glow; state.pressLift=.055f*glow; state.rimLift=.055f*glow
+   state.pressRadius=38f*density; state.poolGain=.07f*glow; state.pressLift=.055f*glow; state.rimLift=.3f*glow
  }
  @RequiresApi(33) internal fun renderer(pixelDensity:Float):GlassRenderer =
    rendererInstance?:GlassRenderer(pixelDensity,pixelDensity*4f).also { rendererInstance=it }
